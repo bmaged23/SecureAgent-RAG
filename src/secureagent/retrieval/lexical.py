@@ -53,6 +53,27 @@ def search(conn, query: str, principal: Principal = ANON, k: int = 20) -> list[d
         return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+def fetch(conn, doc_ids: list[str]) -> dict[str, dict]:
+    """Fetch text/labels for already-authorised ids (permission was applied before ranking)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT doc_id, title, body, classification, tenant_id FROM units WHERE doc_id = ANY(%s)", (doc_ids,))
+        return {r[0]: {"doc_id": r[0], "title": r[1], "body": r[2], "classification": r[3], "tenant_id": r[4]}
+                for r in cur.fetchall()}
+
+
+class Bm25Searcher:
+    """Drop-in `search(conn, query, principal, k)` backed by the in-process BM25 index."""
+
+    def __init__(self, index_path: Path):
+        from . import bm25
+        self._bm25, self.ix = bm25, bm25.load(index_path)
+
+    def __call__(self, conn, query: str, principal: Principal = ANON, k: int = 20) -> list[dict]:
+        ranked = self._bm25.rank(self.ix, query, principal, k)
+        docs = fetch(conn, [d for d, _ in ranked])
+        return [{**docs[d], "score": s} for d, s in ranked if d in docs]
+
+
 def main_eval(size: int, seed: int, root: Path) -> int:
     queries = json.load(open(root / f"data/build/{size}_seed{seed}/eval_queries.json"))
     rec = {5: [], 20: []}; mr, nd, lat = [], [], []

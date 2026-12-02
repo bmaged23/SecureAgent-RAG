@@ -1,0 +1,17 @@
+provider: groq            # groq | mock
+models:
+  primary: qwen/qwen3.8-27b
+  judge: qwen/qwen3.8-27b
+limits:                    # per-model; confirm in console (see docs/STATUS.md)
+  qwen/qwen3.8-27b: {rpm: 30, tpm: 8000, rpd: 1000, tpd: 200000}
+budget:
+  daily_fraction: 0.70     # of the smallest remaining quota
+  absolute_daily_tokens: 100000
+  judge_share: 0.20
+  retry_share: 0.10
+retry: {max_attempts: 4, base_seconds: 2, max_seconds: 60}
+concurrency: 1
+retrieval: {backend: bm25, top_k: 20, evidence_chunks: 4}   # bm25 | postgres_fts
+bm25: {k1: 0.9, b: 0.4, title_weight: 2}
+reasoning_effort: none    # keep qwen from spending output tokens on thinking
+redact_logs: true

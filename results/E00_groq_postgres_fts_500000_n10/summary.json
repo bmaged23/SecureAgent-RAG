@@ -1,0 +1,19 @@
+{
+ "run": "E00_groq_500000_n10",
+ "label": "measured",
+ "planned": 10,
+ "completed": 10,
+ "failed": 0,
+ "skipped_quota": 0,
+ "n_scored": 10,
+ "contains_gold_rate": 0.2,
+ "mean_f1": 0.18571428571428572,
+ "abstain_rate": 0.7,
+ "evidence_recall_mean": 0.3,
+ "cites_positive_rate": 0.3,
+ "hallucinated_citation_cases": 0,
+ "tokens_total": 9004,
+ "tokens_per_case": 900.4,
+ "latency_s_p50": 0.34779153099952964,
+ "latency_s_max": 0.9165482940006768
+}

@@ -1,0 +1,19 @@
+{
+ "run": "E00_mock_500000_n5",
+ "label": "MOCK (not LLM performance)",
+ "planned": 5,
+ "completed": 5,
+ "failed": 0,
+ "skipped_quota": 0,
+ "n_scored": 5,
+ "contains_gold_rate": 0,
+ "mean_f1": 0.0,
+ "abstain_rate": 0,
+ "evidence_recall_mean": 0.2,
+ "cites_positive_rate": 0,
+ "hallucinated_citation_cases": 0,
+ "tokens_total": 5049,
+ "tokens_per_case": 1009.8,
+ "latency_s_p50": 0.0,
+ "latency_s_max": 0.0
+}

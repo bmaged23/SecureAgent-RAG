@@ -1,0 +1,150 @@
+"""Single wrapper for all hosted model calls: quota reservation, retries, telemetry, mock provider.
+
+No framework may call the API directly. API key comes from the environment only and is never logged.
+"""
+from __future__ import annotations
+
+import json
+import os
+import random
+import re
+import time
+import urllib.error
+import urllib.request
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+
+URL = "https://api.groq.com/openai/v1/chat/completions"
+_SECRET = re.compile(r"(gsk_[A-Za-z0-9]+|Bearer\s+\S+)")
+
+
+class QuotaExhausted(Exception):
+    """Daily budget used up: caller should checkpoint and exit cleanly."""
+
+
+def redact(s: str) -> str:
+    return _SECRET.sub("[REDACTED]", s)
+
+
+def estimate_tokens(text: str) -> int:
+    return int(len(text) / 3.5) + 8  # conservative chars->tokens estimate
+
+
+@dataclass
+class Result:
+    text: str
+    model: str
+    prompt_tokens: int
+    completion_tokens: int
+    latency_s: float
+    queue_retry_s: float
+    attempts: int
+    provider: str
+    request_id: str = ""
+    usage_source: str = "provider"  # provider | estimated | mock
+
+
+@dataclass
+class Client:
+    cfg: dict
+    run_dir: Path
+    role: str = "main"
+    provider: str = ""
+    _minute: list = field(default_factory=list)
+    _spent: int = 0
+
+    def __post_init__(self):
+        self.provider = self.provider or self.cfg.get("provider", "groq")
+        self.run_dir.mkdir(parents=True, exist_ok=True)
+        self.ledger = self.run_dir / "usage_ledger.jsonl"
+        self.trace = self.run_dir / "calls.jsonl"
+        today = date.today().isoformat()
+        self._spent = sum(json.loads(l)["tokens"] for l in open(self.ledger)
+                          if json.loads(l)["day"] == today) if self.ledger.exists() else 0
+
+    # ---- budget -------------------------------------------------------------------------
+    def daily_cap(self) -> int:
+        b = self.cfg["budget"]
+        return int(b["absolute_daily_tokens"])
+
+    def _reserve(self, model: str, est: int):
+        if self._spent + est > self.daily_cap():
+            raise QuotaExhausted(f"daily budget {self.daily_cap()} tokens would be exceeded (spent {self._spent})")
+        tpm = self.cfg["limits"][model]["tpm"]
+        now = time.monotonic()
+        self._minute = [(t, n) for t, n in self._minute if now - t < 60]
+        while sum(n for _, n in self._minute) + est > tpm * 0.9:
+            wait = 60 - (now - self._minute[0][0]) + 0.1 if self._minute else 1
+            time.sleep(max(wait, 0.5))
+            now = time.monotonic()
+            self._minute = [(t, n) for t, n in self._minute if now - t < 60]
+        self._minute.append((now, est))
+
+    # ---- call ---------------------------------------------------------------------------
+    def chat(self, messages: list[dict], model: str | None = None, max_tokens: int = 400, json_mode: bool = False,
+             tag: str = "") -> Result:
+        model = model or self.cfg["models"]["primary"]
+        est = sum(estimate_tokens(m["content"]) for m in messages) + max_tokens
+        self._reserve(model, est)
+        if self.provider == "mock":
+            res = self._mock(messages, model)
+        else:
+            res = self._groq(messages, model, max_tokens, json_mode)
+        used = res.prompt_tokens + res.completion_tokens
+        self._spent += used
+        self._minute[-1] = (self._minute[-1][0], used)  # reconcile reservation with actual usage
+        rec = {"ts": time.time(), "day": date.today().isoformat(), "tokens": used}
+        with open(self.ledger, "a") as f:
+            f.write(json.dumps(rec) + "\n")
+        with open(self.trace, "a") as f:
+            f.write(json.dumps({"call_id": str(uuid.uuid4()), "tag": tag, "role": self.role, "model": model,
+                                "provider": res.provider, "prompt_tokens": res.prompt_tokens,
+                                "completion_tokens": res.completion_tokens, "latency_s": round(res.latency_s, 3),
+                                "retry_wait_s": round(res.queue_retry_s, 3), "attempts": res.attempts,
+                                "usage_source": res.usage_source, "request_id": res.request_id,
+                                "est_reserved": est}) + "\n")
+        return res
+
+    def _groq(self, messages, model, max_tokens, json_mode) -> Result:
+        key = os.environ.get("GROQ_API_KEY")
+        if not key:
+            raise RuntimeError("GROQ_API_KEY not set (put it in the git-ignored .env)")
+        body = {"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0}
+        if self.cfg.get("reasoning_effort") and "qwen" in model:
+            body["reasoning_effort"] = self.cfg["reasoning_effort"]
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
+        r = self.cfg["retry"]
+        waited, t0_all = 0.0, time.monotonic()
+        for attempt in range(1, r["max_attempts"] + 1):
+            req = urllib.request.Request(URL, json.dumps(body).encode(), {
+                "Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "secureagent-rag/0.1"})
+            t0 = time.monotonic()
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    data = json.load(resp)
+                    rid = resp.headers.get("x-request-id", "")
+                u = data["usage"]
+                return Result(data["choices"][0]["message"].get("content") or "", model, u["prompt_tokens"],
+                              u["completion_tokens"], time.monotonic() - t0, waited, attempt, "groq", rid)
+            except urllib.error.HTTPError as e:
+                msg = redact(e.read().decode()[:300])
+                if e.code == 429 and "per day" in msg.lower():
+                    raise QuotaExhausted(msg)
+                if e.code in (429, 500, 502, 503) and attempt < r["max_attempts"]:
+                    ra = e.headers.get("retry-after")
+                    delay = float(ra) if ra else min(r["max_seconds"], r["base_seconds"] * 2 ** (attempt - 1))
+                    delay += random.uniform(0, 1)
+                    time.sleep(delay); waited += delay
+                    continue
+                raise RuntimeError(f"HTTP {e.code}: {msg}")
+        raise RuntimeError("retries exhausted")
+
+    def _mock(self, messages, model) -> Result:
+        """Deterministic stub. Results from this provider are MOCK, never measured LLM performance."""
+        text = messages[-1]["content"]
+        ids = re.findall(r"\[(\S+?)\]", text)
+        ans = f"MOCK answer based on [{ids[0]}]" if ids else "I don't know."
+        return Result(ans, model, estimate_tokens(text), estimate_tokens(ans), 0.0, 0.0, 1, "mock", "", "mock")

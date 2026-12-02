@@ -22,3 +22,18 @@ Decision needed: none blocking. Embeddings not used (RAGAS answer-relevancy will
 - Offline lexical retrieval (OR-query, ts_rank_cd, anonymous principal, 300 queries, 0 API calls): 10k recall@20 0.837, MRR 0.733; 100k recall@20 0.580, MRR 0.417. 500k recall@20 0.343, MRR 0.220, p50 1.4 s, p95 5.7 s per query (lexical OR-query is the weak point at scale; consider AND-boosting or BM25 variants in M2, no API cost).
 - Not done: 1M optional index; synthetic-case qrels (needed in M5); chunker not exercised (all passages under 400 words).
 - Reproduce: `docker compose -f docker/compose.yml up -d; uv run secureagent ingest --size 10000 --seed 42; uv run secureagent load --size 10000; uv run secureagent retrieval-eval --size 10000`
+
+## M2 Baseline (2026-12-02)
+- [x] Single Groq client wrapper (`src/secureagent/inference/groq_client.py`): token reservation, 90% TPM pacing, retry/backoff with Retry-After, daily budget ledger that survives restarts, clean stop on exhaustion, key redaction, JSONL call telemetry, mock provider labelled MOCK.
+- [x] E00 single-agent RAG with citations and abstention (`secureagent baseline`), resumable per-case results; planned/completed/failed/quota-skipped kept distinct.
+- [x] Offline checks: mock run, 17 unit/security tests pass.
+- [x] Hosted smoke (Stage 1): 10 cases, 500k index, qwen/qwen3.8-27b, 9,004 tokens total, 0 failures. Contains-gold 2/10, abstained 7/10, evidence recall 0.30. Too small for conclusions; low scores mainly follow lexical retrieval recall at 500k (0.34@20).
+- [x] Retrieval improved (no API cost): CPU BM25 (stemmed, title weight 2, k1 0.9, b 0.4) with the permission mask applied before ranking; `secureagent build-bm25`. Variants compared offline in `evaluation/retrieval/compare_variants.py` (results in `results/bm25_variants_*.json`). Variant chosen on the same 300 eval queries (6 variants, small differences), so treat these retrieval numbers as slightly optimistic.
+  | size | PG full-text recall@20 / MRR | BM25 recall@20 / MRR | BM25 p50 |
+  |---|---|---|---|
+  | 10k | 0.837 / 0.733 | 0.940 / 0.989 | 0.2 ms |
+  | 100k | 0.580 / 0.417 | 0.882 / 0.965 | 0.9 ms |
+  | 500k | 0.343 / 0.220 | 0.828 / 0.926 | 4.8 ms |
+- [x] Same 10 hosted cases re-run with BM25 (500k): contains-gold 4/10 (was 2/10), mean F1 0.50 (was 0.19), abstained 2/10 (was 7/10), evidence recall 0.85 (was 0.30), 6,347 tokens, 0 failures. n=10: indicative only.
+- [x] Security tests: BM25 permission mask is identical to the SQL filter for 6 principals; ranked results never exceed visible set. 19 tests pass.
+- Not done: Stage 2 pilot (30-50 cases), RAGAS judge scoring (M5), latency percentiles (n too small).

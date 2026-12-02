@@ -1,0 +1,20 @@
+{
+ "run": "E00_groq_bm25_500000_n10",
+ "retrieval_backend": "bm25",
+ "label": "measured",
+ "planned": 10,
+ "completed": 10,
+ "failed": 0,
+ "skipped_quota": 0,
+ "n_scored": 10,
+ "contains_gold_rate": 0.4,
+ "mean_f1": 0.496,
+ "abstain_rate": 0.2,
+ "evidence_recall_mean": 0.85,
+ "cites_positive_rate": 0.8,
+ "hallucinated_citation_cases": 0,
+ "tokens_total": 6347,
+ "tokens_per_case": 634.7,
+ "latency_s_p50": 0.3146762899996247,
+ "latency_s_max": 0.5490561699989485
+}

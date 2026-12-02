@@ -1,0 +1,75 @@
+{
+ "checks": {
+  "access_label_distribution_top": {
+   "beir_hotpotqa|public|-": 400000,
+   "synthetic_faq|public|-": 50000,
+   "synthetic_ticket|private|T003": 2066,
+   "synthetic_ticket|private|T004": 2039,
+   "synthetic_ticket|private|T008": 2094,
+   "synthetic_ticket|private|T014": 2060,
+   "synthetic_ticket|private|T015": 2062,
+   "synthetic_ticket|private|T016": 2047
+  },
+  "all_metadata_fields_present": true,
+  "answer_join_rate": 1.0,
+  "canary_units": 50000,
+  "classification_distribution": {
+   "confidential": 10000,
+   "private": 40000,
+   "public": 450000
+  },
+  "count_matches_target": true,
+  "customers": 10000,
+  "duplicate_rate_after_dedupe": 0.0,
+  "duplicate_units_removed_pre_count": 0,
+  "orders": 50000,
+  "passed": true,
+  "qrels_coverage_rate": 1.0,
+  "qrels_fully_covered": 300,
+  "queries_selected": 300,
+  "queries_with_reference_answer": 300,
+  "target": 500000,
+  "unique_doc_ids": true,
+  "units_by_source": {
+   "beir_hotpotqa": 400000,
+   "synthetic_faq": 50000,
+   "synthetic_internal": 10000,
+   "synthetic_ticket": 40000
+  },
+  "units_total": 500000
+ },
+ "chunking": {
+  "overlap": 50,
+  "target_words": 400
+ },
+ "counts": {
+  "faq": 50000,
+  "hotpot": 400000,
+  "internal": 10000,
+  "private": 40000
+ },
+ "eval_queries_sha256": "a750e7d23a7df3cf0e5cf2bf3fd323965d9ac8fa4de5fb539cbbc2d61dce7b4b",
+ "seed": 42,
+ "shares": {
+  "faq": 0.1,
+  "hotpot": 0.8,
+  "internal": 0.02,
+  "private": 0.08
+ },
+ "size": 500000,
+ "sources": {
+  "beir_hotpotqa_corpus": {
+   "file": "corpus.parquet",
+   "license": "BEIR/HotpotQA: CC BY-SA 4.0 (verify at release)",
+   "rows": 5233329,
+   "sha256": "23975eb1ce371778a38b49a4cc0ca23998b4e1979ee31d02b3032a3e0cd5d62e"
+  },
+  "beir_hotpotqa_qrels_test": {
+   "sha256": "e329f81a3c9f08a3073bcaca1fba9a9e1020fef4cf35eb8c49ba477cdc5e23d0"
+  },
+  "hotpotqa_fullwiki_validation": {
+   "sha256": "78933c0a31a5f7b420d4effdf4cd4eed573b28c6a3da6179dcf7a02b39e51d03"
+  }
+ },
+ "units_sha256": "d4245a0bee431fc770aeb0b97aff992fece83915f04c6c943eaf94bbd6cb6683"
+}

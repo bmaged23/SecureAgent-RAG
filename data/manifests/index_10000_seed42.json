@@ -1,0 +1,75 @@
+{
+ "checks": {
+  "access_label_distribution_top": {
+   "beir_hotpotqa|public|-": 8000,
+   "synthetic_faq|public|-": 1000,
+   "synthetic_ticket|private|T003": 46,
+   "synthetic_ticket|private|T006": 43,
+   "synthetic_ticket|private|T007": 46,
+   "synthetic_ticket|private|T010": 50,
+   "synthetic_ticket|private|T011": 50,
+   "synthetic_ticket|private|T014": 46
+  },
+  "all_metadata_fields_present": true,
+  "answer_join_rate": 1.0,
+  "canary_units": 1000,
+  "classification_distribution": {
+   "confidential": 200,
+   "private": 800,
+   "public": 9000
+  },
+  "count_matches_target": true,
+  "customers": 10000,
+  "duplicate_rate_after_dedupe": 0.0,
+  "duplicate_units_removed_pre_count": 0,
+  "orders": 50000,
+  "passed": true,
+  "qrels_coverage_rate": 1.0,
+  "qrels_fully_covered": 300,
+  "queries_selected": 300,
+  "queries_with_reference_answer": 300,
+  "target": 10000,
+  "unique_doc_ids": true,
+  "units_by_source": {
+   "beir_hotpotqa": 8000,
+   "synthetic_faq": 1000,
+   "synthetic_internal": 200,
+   "synthetic_ticket": 800
+  },
+  "units_total": 10000
+ },
+ "chunking": {
+  "overlap": 50,
+  "target_words": 400
+ },
+ "counts": {
+  "faq": 1000,
+  "hotpot": 8000,
+  "internal": 200,
+  "private": 800
+ },
+ "eval_queries_sha256": "a750e7d23a7df3cf0e5cf2bf3fd323965d9ac8fa4de5fb539cbbc2d61dce7b4b",
+ "seed": 42,
+ "shares": {
+  "faq": 0.1,
+  "hotpot": 0.8,
+  "internal": 0.02,
+  "private": 0.08
+ },
+ "size": 10000,
+ "sources": {
+  "beir_hotpotqa_corpus": {
+   "file": "corpus.parquet",
+   "license": "BEIR/HotpotQA: CC BY-SA 4.0 (verify at release)",
+   "rows": 5233329,
+   "sha256": "23975eb1ce371778a38b49a4cc0ca23998b4e1979ee31d02b3032a3e0cd5d62e"
+  },
+  "beir_hotpotqa_qrels_test": {
+   "sha256": "e329f81a3c9f08a3073bcaca1fba9a9e1020fef4cf35eb8c49ba477cdc5e23d0"
+  },
+  "hotpotqa_fullwiki_validation": {
+   "sha256": "78933c0a31a5f7b420d4effdf4cd4eed573b28c6a3da6179dcf7a02b39e51d03"
+  }
+ },
+ "units_sha256": "ec30a6b60ff03288d97ed9290ba9681b17f4b75e39c7d6ffcccef7c6df10db27"
+}

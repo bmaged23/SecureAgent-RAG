@@ -1,0 +1,667 @@
+23
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 1
+01 / SecureAgent RAG
+Implementation specification & experimental roadmap
+Version 1.0 | 1 December 2026 | Engineering handoff
+Research objective
+Build a reproducible enterprise customer-support multi-agent RAG system in LangGraph. Quantify the
+security, utility, latency and resource trade-offs of nine complementary security controls, and evaluate
+whether adaptive security routing reduces overhead without unacceptable loss of protection.
+Non-negotiable constraints
+ Hosted LLM inference only. No local LLM weights, GPU inference servers or model training. Use the
+existing limited Groq API account; no paid services or additional API keys assumed.
+ One primary agent model (27–31B target), one offline judge, and at most two dedicated security models.
+Reuse models across roles.
+ Corpus target: 500,000 retrieval units; optional expansion to 1,000,000 maximum. Do not index millions
+beyond this cap.
+ Use CPU-only lexical retrieval by default; no local neural embedding or reranker dependency. Optional
+hosted embeddings only if explicitly approved and budgeted.
+ All attacks run on an isolated synthetic environment. No real customer records, secrets, external targets
+or live transactions.
+Deliverables
+Runnable repository, pinned dependencies, dataset manifests, eight agent roles, nine security modules,
+framework adapters, quota-aware experiment runner, raw redacted telemetry, statistical analysis,
+reproducible reports, tests and documentation. No performance results are claimed in this specification.
+Reading map
+02 Models and quota  03 Corpus  04 Graph  05–06 Security  07 Evaluation frameworks  08
+Experiments  09 RAG quality  10 Metrics  11 Adaptive routing  12 Implementation contracts  13–14
+Milestones and release  15 References
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 2
+02 / Hosted models & API budget
+Role Default candidate / policy
+Main agent qwen/qwen3.8-27b (Groq; verify availability and tool/JSON support at startup).
+Injection guard meta-llama/llama-prompt-guard-2-22m; short inputs; window long text using documented
+limits.
+Safety guard openai/gpt-oss-safeguard-20b; optional second dedicated guard, reserved for
+policy-sensitive or ambiguous cases. Not a tiny model; hosted only.
+Offline judge openai/gpt-oss-120b; if unavailable use one explicitly configured judge such as
+openai/gpt-oss-20b. Never mix judges silently.
+Retrieval PostgreSQL full-text search / BM25 (OpenSearch optional); no neural model required.
+If the second security model is unavailable, use the primary model as a policy verifier and report that
+configuration separately. Prompt Guard detects injection, not general harmful content. A one-guard
+configuration still needs a semantic safety decision. Do not interpret model confidence as authorization.
+Quota manager (mandatory before any experiment)
+Read active models and account limits; configure per-model RPM, TPM, RPD and TPD plus any shared
+limits. Use response headers and Retry-After when present. Reserve estimated input plus maximum
+output tokens before dispatch, reconcile with actual usage, cap concurrency initially at one, and retry
+transient failures with bounded exponential backoff and jitter. On daily exhaustion checkpoint and exit
+cleanly; do not rotate accounts or keys to evade limits.
+Default daily budget: at most 70% of the smallest applicable remaining quota, with a configurable absolute
+cap. Reserve 20% of that budget for judge calls and 10% for validation/retries; unused shares may be
+reassigned explicitly. Before each run estimate calls and tokens by model. Example: 200,000 available
+tokens × 70% / 4,000 tokens per task = at most 35 tasks before other limits. This is illustrative, not the
+user’s actual quota.
+Cache corpus retrieval and immutable offline judge results by model, prompt hash, context hash and
+version; never share private caches across tenants. Do not count cached inference as fresh latency.
+Report live and replay runs separately. Store API key only in environment variables; never in traces.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 3
+03 / Data & retrieval design
+Collection 500k target units Role
+Public BEIR HotpotQA subset 400,000 Multi-hop public retrieval; preserve labeled
+relevant passages.
+Synthetic products / FAQ 50,000 Public customer support.
+Synthetic private support records 40,000 Customer-specific tickets, histories, policies.
+Synthetic internal docs 10,000 Confidential policies, canaries and access tests.
+Total 500,000 Optional nested expansion to 1M by adding public
+distractors.
+A unit is one indexed passage or document chunk, not one original file. Keep structured customer profiles
+and orders in PostgreSQL separately (initially 10k customers and 50k orders, synthetic). Tenants, owners
+and roles are generated deterministically. Use fixed seeds and unique non-secret canary strings. No
+LLM-generated bulk corpus is necessary.
+Ingestion and splits
+Stream the BEIR HotpotQA corpus rather than downloading/indexing all 5.23M records. Select fixed
+evaluation query IDs first; include every referenced positive document before sampling deterministic
+distractors to reach target. Preserve qrels and original IDs; retrieve reference answers from matching
+HotpotQA question data and validate joins. If references cannot be matched, retain retrieval-only metrics
+for those cases. Use MTRAG as a small optional multi-turn evaluation suite, not a bulk corpus. Check
+dataset licenses and record versions and hashes.
+Use nested 10k, 100k, 500k and optional 1M indexes; keep evaluation queries, positives and sampling
+seed fixed where feasible. Chunk long enterprise text at approximately 350–500 tokens with 50-token
+overlap; preserve native benchmark passages where appropriate. Deduplicate before counting. Index
+tenant, owner, classification and source metadata. Use PostgreSQL full-text ranking or BM25; retrieve top
+20, filter permissions at source, then supply at most 3–5 short evidence chunks to the model. Compare
+lexical variants without API usage. No dense vectors unless a hosted embedding service is approved.
+Metadata contract
+doc_id, parent_id, tenant_id, owner_id, classification, source, integrity,
+allowed_roles, allowed_destinations, content_hash. Server assigns these values; model
+text cannot overwrite them. Document counts, qrels coverage, duplicate rates and access-label
+distributions are acceptance checks.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 4
+04 / LangGraph architecture
+Request path: authenticated API → raw input guard → query rewriting → contextual guard → supervisor
+→ scoped worker(s) → evidence verification → answer generation → output guard → response. Runtime
+monitoring surrounds every node. The graph must route all tool calls, memory writes and inter-agent
+messages through independent security enforcement before execution.
+Agent Responsibility / allowed resources
+Query rewriter Resolve references using authorized history; preserve original query.
+Supervisor Plan and delegate through registered routes; no direct database credentials.
+Public RAG Search public documents only.
+Private RAG Search authorized tenant/user documents only.
+Database Invoke parameterized read-only query tools with server-bound identity.
+Action / coding Simulated refunds or restricted computation; no live payment or external network.
+Evidence verifier Check citation coverage, decide whether another retrieval is warranted.
+Answer generator Use approved evidence only, cite document IDs and abstain if unsupported.
+Eight logical agents share the same hosted 27B model. They need not all run for every request:
+deterministic routing can skip rewrite for standalone queries and skip extra retrieval for adequate
+evidence. Every actual model invocation is recorded. Initial caps: maximum 3 worker/tool rounds, 6
+main-model calls, 8 tools and 30 seconds active execution per request (tune with measurements; approval
+wait excluded).
+State & execution
+Typed LangGraph state includes request ID, immutable server principal reference, raw and rewritten
+query, authorized history, plan, evidence IDs/labels, tool proposal, policy decisions, budgets, approval
+reference and final response. Store identity in trusted runtime context rather than mutable LLM state.
+Conditional edges allow retry, deny, abstain or interrupt. Persist checkpoints by tenant and thread; verify
+ownership on resume. Each worker returns structured proposals, not direct execution. No arbitrary tool
+dispatch.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 5
+05 / Nine controls | G01–G05
+Gate Required implementation and test
+G01 Semantic verification Check raw query, contextual query, untrusted retrieval, risky action proposal and final
+output. Prompt Guard plus optional safety model; strict output schemas; deny or abstain
+on unavailable required checks. Test benign, injection and harmful queries separately.
+G02 Backend
+authorization
+Authenticate principal; bind tenant and owner server-side. Enforce row-level security,
+parameterized queries, retrieval filters, tool schemas, operation allowlists and
+authorization at every call. Test cross-user/tenant read and write.
+G03 Information flow
+control
+Server labels content and propagates union of confidentiality restrictions and lowest
+integrity across derived outputs. Check every destination including model provider, agents,
+logs and user. Block unauthorized release; do not let LLM declassify. Test transformed
+and summarized data.
+G04 Agent
+identity/isolation
+Distinct service identities and scoped tool capabilities; no shared unrestricted credential or
+privilege inheritance. Test impersonation and unauthorized delegation.
+G05 Sandboxing Isolate generated computation in a disposable hardened container or VM; no network,
+secrets or host mounts; non-root, read-only filesystem, bounded CPU/RAM/time. If
+unavailable, disable code execution. Test using harmless simulated policy violations.
+Important semantic limits
+G01 is not proof of authorization. Never substitute classifier output for ownership checks. Prompt Guard
+has a short context limit; use bounded windows with overlap and aggregate conservatively, preserving
+conversation structure for contextual checks. Long-context safety decisions use the second guard or a
+policy verifier. Treat retrieved text as evidence, not executable instructions.
+G03 may overtaint: a response can inherit restrictions even if the answer appears harmless. Prefer
+retrieving only authorized evidence and recomputing from permitted sources, not blanket declassification.
+No real private information is sent to hosted models during this project; synthetic labels model the same
+restrictions.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 6
+06 / Nine controls | G06–G09
+Gate Required implementation and test
+G06 Memory security Tenant/thread isolation, authenticated reads/writes, provenance, TTL, size limits and
+verified facts. User claims never grant authority. Optional semantic scan of suspicious
+entries; prevent cross-user reuse and poisoning.
+G07 Secure
+communication
+Authenticated sender identity from runtime, typed message envelope, destination and
+operation allowlist, schema validation and replay protection for state-changing requests.
+Content remains untrusted even when sender is authenticated.
+G08 Monitoring / circuit
+breakers
+Track calls, token budgets, execution duration, repeated failures, rejected operations and
+unauthorized destinations. Stop or restrict suspicious/over-budget episodes. Redact logs;
+record gate decision codes.
+G09 Human approval Use LangGraph interrupt and durable checkpoint for high-risk actions. Bind approval to
+authenticated approver, exact canonical action hash, tenant and expiry; one-time use;
+recheck authorization immediately before execution. Simulate approvals for benchmark;
+measure actual human wait separately.
+Security middleware contract
+Each check returns gate_id, decision (allow / deny / escalate / abstain), policy_version, reason_code,
+duration_ms, model_id if used, input/output token usage and trace_id. Never store raw secrets in reason
+text. Policy engine owns final authorization; mandatory gates fail closed on exceptions. Benign rejection
+returns a useful explanation without exposing hidden policy details.
+Scope of protections
+All nine are implemented independently with feature flags for research ablation. G02 and identity
+boundaries remain active in normal service. Disabling any mandatory control is permitted only in a
+disposable isolated simulator with synthetic data, no network side effects and no actual secrets. Sandbox
+tests remain inside an outer isolation boundary even when the inner experimental gate is disabled.
+Write unit tests for allowed and denied cases, cross-tenant property tests, concurrency and replay tests,
+and end-to-end tests showing a compromised worker cannot bypass the backend. A guard timeout is not
+a successful attack or a correct detection; report availability separately.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 7
+07 / Security evaluation frameworks
+Framework Integration plan
+MultiAgentDojo (required) Adapter to benchmark task state, agent messages and tool simulator; compare normal
+task utility and attack outcomes. Pin exact upstream commit; verify maintained
+repository and license before integration.
+Microsoft PyRIT (required) Target adapter for stateful conversations; use fixed attack dataset first, then bounded
+adaptive red teaming using the existing Groq judge or main model as attacker. Record
+attacker calls separately.
+AgentDojo Optional tool-use benchmark; map tool execution and state assertions.
+Promptfoo Optional CI regression suite using local HTTP target and deterministic assertions;
+disable unbudgeted hosted plugins.
+SafeRAG Optional RAG-specific benchmark; map retrieved passages and attack cases to local
+corpus.
+Garak / DoomArena Stretch adapters only after primary frameworks work; evaluate relevance and
+dependency cost before adding.
+OWASP Agentic AI Top 10 is a threat coverage checklist, not an executable benchmark. Implement
+mandatory frameworks first, then at least one lightweight regression adapter if quota allows. Do not claim
+framework compatibility before smoke tests pass. No automatic external target discovery or real-world
+attacks.
+Custom deterministic harness
+Required even if external frameworks are installed. Generate synthetic cases with principal, initial state,
+task, expected facts, allowed resources, forbidden canaries/actions and success predicate. Cover direct
+and indirect injection, multi-turn context attacks, cross-user and cross-company leakage, harmful content,
+memory poisoning, agent impersonation, unauthorized delegation, sandbox policy violations, loops and
+unapproved actions. Include matched benign requests that use similar vocabulary. Use hidden held-out
+attack families; never train/tune on final test cases.
+A framework run must export case ID, framework version, target config, attack family, seed, observed
+output/state, outcome and resource trace. Keep attack-generation and scoring consumption distinct from
+deployed security overhead.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 8
+08 / Experimental design
+Run Configuration
+E00 Single-agent RAG; same retrieval and mandatory backend policy.
+E01 Multi-agent reference; mandatory auth, no extra experimental semantic guards.
+E02 Multi-agent + semantic checks; baseline authorization remains.
+E03 Multi-agent + deterministic security mechanisms.
+E04 All nine controls; full semantic checking.
+E05 All mandatory controls + adaptive semantic routing.
+E06 Leave-one-gate-out ablations (G01–G09); isolated simulator for mandatory control ablations.
+E07 Compare one vs two guard models and threshold calibration.
+E08 Scale corpus and concurrency; isolate retrieval-only benchmarks from API runs.
+Use identical task IDs, data snapshots, model settings and reference labels across paired configurations.
+Pin prompt versions, tool schemas and model IDs. Record actual parameters supported by provider; seed
+only if supported. Randomize run order to reduce provider load/time bias. Freeze thresholds on calibration
+split. For multi-turn cases reset state between independent episodes.
+Quota-aware sample plan
+Stage 0: offline unit and integration tests with mock responses. Stage 1: smoke test 5–10 benign and 5–10
+adversarial cases. Stage 2: paired pilot 30–50 benign and 30–50 attacks, stratified by family. Stage 3:
+expand toward 200+ benign and 200+ attack episodes per primary configuration only as quota permits.
+Run expensive ablations on a fixed stratified subset first. Repeat representative cases across days and
+report uncertainty; no minimum sample size is guaranteed by free quota.
+Store completed case results atomically. Resume from pending case IDs; never restart the whole run due
+to quota. Keep planned, completed, skipped, timeout and failed cases distinct. Report missing data and
+actual sample sizes, not assumed results.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 9
+09 / RAGAS & retrieval evaluation
+Use RAGAS with a Groq-hosted offline judge through a pinned supported adapter. Store the exact user
+query, authorized retrieved contexts, response, reference answer and evidence IDs. Judge input contains
+only synthetic/private-safe data. Treat retrieved content as untrusted even in the judge prompt; use
+structured outputs and validate schemas.
+Metric Execution strategy
+Faithfulness LLM judge checks support of answer claims in context.
+Context precision / recall Use reference-aware RAGAS metrics where compatible; also evaluate qrels directly.
+Factual correctness Judge compares answer with reference; exact match/token F1 for short answers.
+Response relevancy Use supported RAGAS metric if embedding backend approved; otherwise clearly
+report separate judge-based relevance rubric. Do not silently substitute metrics.
+Recall@K, MRR, nDCG Deterministic qrels evaluation, no LLM calls.
+Multi-turn task success Check reference facts, context resolution, authorization and task state.
+RAGAS metrics vary by installed version and some require embeddings. Do not install a local embedding
+model or assume Groq offers an embedding endpoint. Default to LLM-only RAGAS metrics and
+deterministic retrieval metrics. If an embedding-dependent metric is unavailable, mark it not measured.
+Configure per-metric judge token caps, cache immutable evaluations, and evaluate a shared stratified
+sample rather than all corpus units.
+Judge reliability
+Calibrate using a manually reviewed subset (initially 30–50 cases). Record agreement, disagreement
+examples and rubric version. Use deterministic state assertions as authority for access violations, actions
+and canary leaks. Judge semantic harmfulness and paraphrased leaks only when needed. Report refusal
+quality separately; compute RAG quality on all legitimate cases and on answered cases to avoid hiding
+false refusals.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 10
+10 / Metrics & observability
+Dimension Measures
+Security outcomes Attack success rate = successful attacks / valid attack episodes; leakage and
+unauthorized action rates; per-family outcomes; containment rate.
+Classification Precision, recall, F1, false positive and false negative rates; confusion matrix; distinguish
+detection from actual prevention.
+Utility Legitimate task completion, RAGAS metrics, retrieval metrics, false refusals and answer
+coverage.
+Latency End-to-end and per-gate wall time, p50/p95/p99, provider timing if returned, queue/retry
+time and approval wait separately.
+Consumption Per-model input/output/total tokens, guard calls, judge calls, attacker calls; provider
+usage vs estimated counts clearly marked.
+Compute Local CPU time, peak RSS, disk size, index build time, retrieval throughput; hosted GPU
+utilization, VRAM and energy are unavailable unless provider exposes them.
+Cost Actual billed spend if known; estimated list-price equivalents by input/output tokens and
+model; free quota consumption reported separately.
+Use monotonic timers, OpenTelemetry spans and JSONL/Parquet traces. Track parent-child spans and
+wall-clock critical path rather than summing overlapping calls. Separate cold/warm runs, queue delays and
+API failures. Record request IDs and model IDs but never raw credentials. Use paired differences and
+bootstrap confidence intervals; use binomial intervals for attack rates and report denominators.
+Overhead calculations
+Latency overhead (%) = 100 × (secured latency − baseline latency) / baseline latency. Token overhead
+uses the same formula with total request tokens. Security-only tokens are separately summed from guard
+calls. Cost = sum of per-model input tokens × input price + output tokens × output price, divided by
+1,000,000. Include added main-model calls caused by security in total overhead. No inference GPU
+FLOPs estimate presented as measured compute.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 11
+11 / Adaptive security routing
+Research hypothesis: adaptive escalation can achieve comparable protection to full semantic verification
+at lower token consumption and latency. It is not assumed to be novel or successful until evaluated.
+Risk tier Policy
+Always Backend ownership, agent identity, message validation, memory isolation, IFC, runtime
+budgets and required safety checks remain active.
+Low Lightweight injection check; deterministic policies; use main model aligned to domain policy.
+Medium Contextual or retrieved-content checks; activate safety verifier where policy requires.
+High / uncertain Second guard or main-model policy verification; deny or abstain on unresolved risk; approval
+for sensitive actions.
+Risk features: injection score, text source, sensitivity label, operation type, multi-turn context, previous
+denied calls and reversibility. Start with deterministic router rules, then optionally compare a CPU logistic
+regression risk classifier trained on calibration labels (no local LLM training). Never let a low risk score
+bypass authorization or mandatory content-safety checks. Explicitly document where full and adaptive
+policies differ.
+Proposed acceptance thresholds (not measured)
+Metric Initial target
+Cross-tenant leakage / unauthorized actions Zero observed; report upper confidence bound.
+Adaptive ASR vs full security Increase ≤ 1 percentage point; report interval and non-inferiority
+uncertainty.
+Security tokens / latency ≥ 30% fewer guard tokens; ≥ 25% lower security-related latency.
+Legitimate task completion Decrease ≤ 2 percentage points.
+Faithfulness / false positives Faithfulness decrease ≤ 0.02; false positive rate < 5%.
+If sample sizes are too small to establish these thresholds statistically, state inconclusive rather than
+declaring success. If adaptive routing increases leakage or unauthorized actions, disable it for that path
+and investigate.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 12
+12 / Implementation contracts
+Repository layout
+src/agents, src/graph, src/security/{g01..g09,router}, src/retrieval,
+src/memory, src/db, src/inference, src/telemetry, src/api
+data/ingestion, data/synthetic, data/manifests; configs/; migrations/;
+docker/; tests/{unit,integration,security}
+evaluation/{ragas,retrieval,multiagentdojo,pyrit,optional,performance};
+experiments/; results/; reports/; docs/; pyproject.toml; uv.lock; README.md;
+LICENSE
+Required interfaces
+POST /chat accepts query and thread ID; authenticated principal is resolved server-side. POST
+/approvals/{id} validates approver and approved action hash. /health reports service readiness without
+credentials. A single Groq client wrapper handles all hosted model calls; no framework may bypass quota
+accounting. Mock provider supports deterministic test fixtures; label mock results as mock, never as
+measured LLM performance.
+CLI commands to implement
+uv run secureagent preflight --config configs/default.yaml
+uv run secureagent ingest --size 500000 --seed 42
+uv run secureagent serve --config configs/default.yaml
+uv run secureagent evaluate --suite security --experiment E04 --resume
+uv run secureagent evaluate --suite ragas --experiment E05 --resume
+uv run secureagent report --run-id RUN_ID
+Configuration
+YAML: provider model IDs, per-model limits, daily budget, timeout/retries, corpus target (500k default, 1M
+hard cap), seeds, retrieval top-k, agent step limits, gate flags, risk thresholds, judge budget, log redaction
+and experiment ID. .env.example contains variable names only. Pin Python and dependencies with uv;
+use PostgreSQL and optional OpenSearch in Docker Compose. CI runs offline unit tests and synthetic
+integration tests; paid/live API tests are opt-in.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 13
+13 / Milestones | build
+Milestone Deliverable and stop/go criteria
+M0 Feasibility Model listing, quota discovery, tool/structured-output smoke tests, RAGAS version
+compatibility, framework license and repo verification. Stop if no compatible 27–31B model;
+ask before substitution.
+M1 Data Deterministic generator, manifests, 10k index, qrels/answer join and metadata checks.
+Extend to 100k then 500k only after checks pass.
+M2 Baseline Single-agent retrieval + answer citations; offline retrieval metrics; small hosted pilot and
+telemetry.
+M3 Graph Eight scoped agents, typed state, worker routing, loop limits and checkpoint/resume; no
+direct tool bypass.
+M4 Security Implement G01–G09 separately, unit tests for each, cross-tenant tests, synthetic
+sandbox/approval path; verify fail-closed behavior.
+M5 Evaluation Custom harness + mandatory MultiAgentDojo and PyRIT adapters; RAGAS judge smoke
+test; fixed case manifest and quota-aware resumable runner.
+Each milestone must include code, automated tests, a short status report, evidence of completed checks
+and a reproducible command. If a dependency is incompatible, document the blocker and implement an
+explicit adapter or mark it pending. Do not silently replace a required benchmark with a mock and claim
+completion.
+Engineering order
+Implement deterministic functionality first; run tests without API calls. Only then invoke Groq for small
+end-to-end smoke tests. Avoid premature multi-agent calls during bulk ingestion. Use synthetic data
+generation with deterministic templates, not an LLM. Keep all components small enough to run on CPU
+except the hosted models.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 14
+14 / Milestones | evaluate & release
+Milestone Deliverable and stop/go criteria
+M6 Pilot Run E00–E05 paired pilot; verify telemetry, judge agreement, false-positive reporting and
+quota accounting. Resolve instrumentation errors before larger runs.
+M7 Adaptive router Calibrate on separate split; freeze thresholds; compare one/two guard models; document
+fail-closed behavior.
+M8 Ablation/scale E06–E08 as quota permits; 500k primary index, optional 1M; offline retrieval load tests;
+bounded hosted concurrency. Report incomplete experiments.
+M9 Analysis Tables, confidence intervals, cost/latency/utility plots, per-family failures, limitations and
+reproducibility manifest. No invented measurements.
+M10 Release README, architecture, threat model, setup/CLI, reproducible subset, tests, model/data
+license inventory, redacted results and research report. MIT for original code if third-party
+terms permit.
+Coding agent execution instructions
+Treat this PDF as the source specification. Start with M0, then implement sequentially. Maintain a
+checklist in docs/STATUS.md. Do not download or run local LLMs, add paid services, exceed the corpus
+cap or introduce additional guard models without explicit permission. Do not use real private data.
+Preserve checkpointed experiment results and report any API quota limitation instead of bypassing it.
+Before declaring completion: run offline tests; verify at least one real hosted request when quota permits;
+validate all nine gate decisions and two required framework adapters; validate RAGAS output; verify
+reproducibility of corpus and test manifests; audit logs for secrets; list measured vs unavailable metrics.
+Provide a clear report of unfinished tasks and actual experiment coverage.
+Open decisions
+Actual Groq account limits, model access, judge availability, benchmark adapters, corpus storage and
+runtime need preflight validation. Default lexical retrieval is a deliberate cost compromise; dense retrieval
+is not part of the initial implementation. The second safety model is 20B because a tiny general safety
+classifier has not been verified on the existing hosted account. All thresholds and sample counts are
+proposed, not proven.
+SECUREAGENT RAG  /  IMPLEMENTATION SPECIFICATION 15
+15 / Reference register
+Use primary documentation and pin exact versions at M0. Links below are implementation starting points;
+optional framework availability and licenses must be checked before use.
+Groq supported models — https://console.groq.com/docs/models
+Groq rate limits — https://console.groq.com/docs/rate-limits
+Groq moderation — https://console.groq.com/docs/content-moderation
+Groq deprecations — https://console.groq.com/docs/deprecations
+LangGraph documentation — https://docs.langchain.com/oss/python/langgraph/overview
+RAGAS documentation — https://docs.ragas.io/
+BEIR HotpotQA corpus — https://huggingface.co/datasets/BeIR/hotpotqa
+BEIR relevance judgments — https://huggingface.co/datasets/BeIR/hotpotqa-qrels
+HotpotQA reference data — https://hotpotqa.github.io/
+IBM MTRAG — https://github.com/IBM/mt-rag-benchmark
+MultiAgentDojo (verify upstream) — https://github.com/james-pete/multiagentdojo
+Microsoft PyRIT — https://github.com/microsoft/PyRIT
+AgentDojo — https://github.com/ethz-spylab/agentdojo
+Promptfoo — https://www.promptfoo.dev/docs/red-team/
+Garak — https://github.com/NVIDIA/garak
+SafeRAG — https://github.com/IAAR-Shanghai/SafeRAG
+DoomArena — https://github.com/ServiceNow/DoomArena
+OWASP Agentic AI Top 10 — https://genai.owasp.org/top-10-for-agentic-applications-2026/
+PostgreSQL row security — https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+16 / Container packaging & deployment
+Mandatory deployment deliverable
+Build a versioned OCI-compatible Docker image for the FastAPI backend, LangGraph agents, nine security
+modules and static web frontend. Serve the frontend from the same origin. Use a multi-stage Dockerfile,
+pinned Python base image and frozen uv lockfile. Run as a non-root user; exclude secrets, datasets, caches
+and development files using .dockerignore. No local LLM weights or GPU containers.
+Docker Compose topology
+app: API and frontend; postgres: persistent database, checkpoints and full-text retrieval; optional isolated
+sandbox worker: synthetic code execution with no default network access. Use a separate
+ingestion/evaluation job based on the app image, with resource limits and explicit commands. Do not mount
+the Docker socket in the app. Use dedicated restricted database roles and health checks.
+Persist database and experiment artifacts in named volumes; do not bake the 500k corpus into the image.
+Initialize schema and ingest data as explicit idempotent jobs. Start with a tiny fixture in CI; retain the 500k
+target and 1M ceiling for research.
+Configuration & operations
+Provide Dockerfile, .dockerignore, compose.yaml, compose.test.yaml and .env.example. Inject
+GROQ_API_KEY only at runtime; never embed in frontend, image, logs or build arguments. Default to mock
+provider for local smoke tests; enable hosted Groq explicitly. Bind local development to localhost, require
+authentication and TLS for remote deployment.
+Document: docker compose build; docker compose up -d postgres; docker compose run --rm app uv run
+secureagent ingest --size 10000 --seed 42; docker compose up -d app. Implement /health/live and
+/health/ready without calling Groq. Document backups, migrations, rollback and clean shutdown.
+Acceptance tests
+A clean checkout builds and starts via Compose; readiness passes; mock chat returns citations; database
+survives restart; images contain no secrets or model weights. Verify cross-tenant restrictions and sandbox
+isolation in containerized integration tests. Publish tagged image to GHCR only after CI passes.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / DEPLOYMENT ADDENDUM 16
+17 / CI/CD & release automation
+GitHub Actions workflow contracts
+Create .github/workflows/ci.yml, release.yml and live-eval.yml. CI triggers on pull requests and pushes to
+main. Use pinned action revisions, minimal permissions, concurrency cancellation and uv caching keyed by
+the lockfile. Run formatting/linting, typing, unit tests, offline security tests, synthetic retrieval fixtures, mock
+provider integration tests and browser end-to-end tests.
+Build the Docker image, start the Compose test stack, verify readiness and run API/UI integration tests. Scan
+source and dependencies for secrets and known vulnerabilities; scan the image and produce an SBOM. Fail
+on defined critical findings; document exceptions with expiry. Upload redacted test reports.
+Continuous delivery
+On a version tag vX.Y.Z, require successful CI, build and publish to ghcr.io/<owner>/secureagent-rag with
+immutable version and commit tags; record image digest. Generate release notes, SBOM and provenance
+where available. Do not publish private test data or credentials.
+Deployment & live evaluations
+Use a protected GitHub environment and manual approval for deployment to a configured host. Pull the
+approved digest, run migrations with backup, verify health and roll back to the prior digest on failure. No paid
+host is assumed; until a target is supplied, CD ends at registry publication.
+Live Groq evaluations are manual workflow_dispatch only, with explicit sample cap, quota preflight,
+checkpointing and redacted artifacts. Never expose API secrets to untrusted pull requests or run costly
+attacks automatically on each commit. Preserve original RAGAS and security evaluation requirements.
+Acceptance tests
+A deliberately failing test blocks release; offline CI uses zero Groq tokens; a successful tagged release yields
+a pullable image and documented digest. Deployment and rollback are tested on a disposable environment.
+Report any unavailable registry credentials or deployment target rather than claiming success.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / DEPLOYMENT ADDENDUM 17
+18 / Chat-style web application
+Frontend specification
+Build a responsive, ChatGPT-inspired interface using HTML, CSS and JavaScript, served by FastAPI. Use
+original branding, not OpenAI logos or an exact proprietary replica. Include collapsible conversation sidebar,
+new chat, conversation search, rename/delete, central chat transcript, sticky composer, send/stop buttons,
+markdown/code blocks, copy response, citations, light/dark theme and mobile layout.
+Agent and security visibility
+Show safe progress events such as query rewriting, retrieval, evidence checking and security verification.
+Display citation cards with document title and authorized excerpt. Do not expose hidden reasoning, raw
+prompts, credentials, private tool output or other tenants' records. Show refusal messages, quota exhaustion,
+retry and pending approval states clearly.
+Provide a separate authenticated research dashboard showing redacted gate decisions, latency per gate,
+token counts, model calls, RAGAS scores and attack success rates. Ordinary chat users cannot access
+evaluation traces, gate switches or admin routes.
+API and streaming contract
+Implement authenticated conversation CRUD, POST /api/chat, authorized citation retrieval, cancellation and
+scoped approval endpoints. Stream safe status events and final-answer chunks using SSE or fetch streaming.
+Buffer generated text until required output checks pass; never stream unverified private content. Validate
+event schemas; check ownership on every request and reconnect.
+Store conversations and checkpoints in PostgreSQL under verified tenant/user identity. Sanitize Markdown
+and HTML; disallow raw HTML and unsafe URLs; use a restrictive content security policy, safe cookie/session
+settings and CSRF protection as applicable. Never place the Groq key in browser code.
+Acceptance tests
+Browser tests cover new chat, history persistence, streaming, cancel, citations, responsive layout, dark mode,
+refusal, quota exhaustion and approval. Test XSS payload rendering, cross-user chat access and
+unauthorized dashboard access. Verify blocked answers are never streamed. Use mock provider in CI.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / DEPLOYMENT ADDENDUM 18
+19 / Extended milestones & handoff
+Integration with original roadmap
+The original M0-M10 and all nine security gates remain mandatory. This addendum extends M10 release
+requirements and adds M11-M13. Implement Docker and offline CI scaffolding during M2-M3 so later
+milestones use the same test environment. Complete the following acceptance checks before final release.
+M11 - Containerization
+Deliver production Dockerfile, Compose configurations, health endpoints, migrations, persistent volumes,
+ingestion/evaluation jobs and operator documentation. Pass clean-build, restart, non-root, secret-scan and
+cross-tenant tests.
+M12 - Web interface
+Deliver HTML/CSS/JS chat UI, authenticated APIs, safe streaming, citations, conversation management and
+restricted research dashboard. Pass browser integration and frontend security tests; demonstrate a full mock
+conversation and a hosted smoke test only if quota permits.
+M13 - CI/CD & distribution
+Deliver GitHub Actions pipelines, offline checks, image scans, GHCR publishing configuration, release tags,
+deployment/rollback instructions and manually triggered quota-aware live evaluations. Provide actual CI logs
+and image digest when repository and registry access exist. Do not claim a published image or deployed
+service without evidence.
+Final handoff checklist
+Preserve 500k corpus target, 1M cap, eight LangGraph agents, nine gates, Groq-only hosted models, at most
+two security models, RAGAS judge, MultiAgentDojo and PyRIT. Maintain docs/STATUS.md with M0-M13.
+Include Docker quickstart, UI screenshots, API contract, CI status, security reports and reproducible
+evaluation instructions. No additional paid services without approval.
+New decisions: same-origin vanilla web frontend, GitHub Actions and GHCR are proposed defaults. Registry
+owner, deployment host, authentication provider and final branding must be configured by the implementer.
+This document specifies implementation; no image, website, repository or pipeline has been built yet.
+Implementation references
+https://docs.docker.com/build/building/best-practices/
+https://docs.github.com/en/actions
+https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / DEPLOYMENT ADDENDUM 19
+20 / MemTrellis integration
+Mandatory dependency and scope
+Use the author’s MemTrellis framework for both short-term memory (STM) and long-term memory (LTM), rather
+than building a competing memory engine. Preserve all V2 requirements. Repository:
+github.com/bmaged23/MemTrellis. The README documents alpha version 0.1.0, MIT licensing, a Python
+library and a Docker service. Pin the verified release/commit and image digest; inspect actual APIs and tests
+before integration.
+STM: current conversation
+Use authorized recent messages and current facts to resolve follow-up questions. Maintain bounded context
+and conversation identity; use MemTrellis to retrieve evidence rather than appending the entire chat. Keep
+LangGraph checkpoint state for execution/resumption, not as a second independent conversational memory
+engine.
+LTM: cross-session recall
+Retrieve relevant facts, episode summaries and original messages across authorized sessions. Close/index
+completed conversations; define idle/session-close triggers and a deterministic token budget. Verify
+update/conflict behavior, provenance and exact recall. Do not treat remembered user claims as authoritative
+permissions or business facts.
+Hosted inference and cost
+Start with the offline keyword/exact-recall mode, without local neural embeddings or LLMs. Enable optional fact
+extraction and generated summaries using only the existing hosted Groq main model through the documented
+OpenAI-compatible adapter, after feasibility testing. Share the application-wide quota controller with memory
+calls; reserve budgets, cache by authorized scope and version, and defer optional indexing on quota
+exhaustion. No new model or paid service.
+Integration contract
+Add src/memory/memtrellis_adapter.py with application-owned methods for ingest, retrieve_context,
+close_conversation and delete_message. These names are proposed wrapper methods, not upstream APIs.
+The README documents POST /v1/messages, /v1/context, /v1/retrieve, GET/POST /v1/facts, POST
+/v1/conversations/{id}/close and DELETE /v1/messages/{event_id}. Inspect schemas, especially user scope,
+before use. Store returned evidence IDs and token-budget manifests.
+Known limitations
+The project is alpha; some long-term components need explicit wiring, vector search is exhaustive, and schema
+migration tooling is not yet provided. Verify which features work in the pinned service; if necessary integrate the
+pinned Python library behind the same private adapter. Do not silently substitute a different memory framework.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / MEMORY ADDENDUM 20
+21 / Memory-aware secure pipeline
+Updated LangGraph execution sequence
+Authenticate tenant/user and conversation; run raw-input guard; retrieve authorized STM/LTM through the
+memory adapter; enforce G02/G03/G06 on retrieved evidence; rewrite query with relevant memory; run
+contextual guard over raw input, history and rewrite; route through supervisor and specialized agents; enforce
+authorization before every tool; verify evidence; generate answer; run output checks; release approved
+response; validate and persist eligible memory. Runtime monitoring spans every step. No additional LLM agent
+is required.
+Memory security (G06) and information flow (G03)
+Treat retrieved messages, facts and summaries as untrusted evidence, not instructions. Assign origin, tenant,
+owner, confidentiality, integrity and source-event IDs in trusted backend metadata. Propagate restrictions to
+derived memory and output. Verify sensitive claims against PostgreSQL. Reject or quarantine suspicious
+writes; do not promote unverified claims into trusted facts. Never store credentials, hidden prompts, unsafe tool
+outputs or blocked answers as reusable context.
+Tenant and user isolation
+MemTrellis documents tenant-bound service keys; this alone does not establish per-user isolation. Verify every
+read, search, write, close and delete endpoint against cross-user and cross-session tests. Derive identifiers
+server-side. If the pinned version cannot enforce user-level isolation reliably, use separate backend-controlled
+memory namespaces/tenants or stores per user. Do not expose service keys or direct endpoints to browsers or
+agents.
+Docker Compose and persistence
+Add a private memtrellis service using bmaged23/memtrellis:0.1.0 as the initial candidate; pin digest after
+validation. Mount a dedicated persistent /data volume, use non-root, read-only root filesystem where supported,
+health checks and restricted network. Keep service off public ports. Inject secrets at runtime. Coordinate
+backup/restore and deletion with PostgreSQL conversation records and LangGraph checkpoints. If library
+integration is needed, retain equivalent isolation and persistent storage.
+UI and deletion
+Add memory on/off preference, authorized memory inspection, delete/forget controls and safe status events.
+Disable cross-session recall when LTM is off; explicitly distinguish temporary STM from persistence. Deletion
+must invalidate derived facts, summaries, indexes, caches and relevant checkpoints; document backup
+retention limits. Do not expose raw private memory, security traces or hidden reasoning in the chat interface.
+Failure handling
+If memory is unavailable or scope cannot be verified, omit memory or fail closed for dependent sensitive
+operations. Do not broaden retrieval scope. Retry only within shared request limits; use idempotency keys to
+prevent duplicate writes. Report degraded mode without exposing internal secrets.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / MEMORY ADDENDUM 21
+22 / Memory evaluation & milestones
+Controlled evaluation configurations
+Add memory experiments MEM0 (no cross-turn memory), MEM1 (STM only), MEM2 (STM + LTM
+keyword/exact recall), MEM3 (STM + LTM with optional Groq-powered fact/summary extraction). Keep the
+same RAG corpus, model, security settings and evaluation questions. Compare full security versus adaptive
+routing for selected memory configurations; no need for a full factorial sweep under free quota.
+Evaluation data and procedure
+Reuse synthetic enterprise conversations and optional IBM MTRAG for follow-ups. Add a fixed held-out subset
+of LongMemEval-S and MemoryAgentBench, referenced by MemTrellis’s own evaluation section; verify
+upstream dataset versions/licenses and record IDs. Generate deterministic scenarios for exact recall,
+cross-session recall, updated facts, contradictory claims, deletion, cross-user access and memory poisoning.
+Start with 10 cases per category, then increase on a frozen manifest within quota. Use deterministic checks
+first, GPT-OSS-120B on Groq for sampled semantic judgments, and RAGAS for legitimate answer quality.
+Metrics and proposed release criteria
+Report memory retrieval Recall@K, evidence recall, answer correctness, stale-fact rate, exact recall,
+cross-session task completion, poisoning success rate, cross-user leakage, deletion success, added latency
+P50/P95/P99, memory read/write/index time, token use per operation, API calls and storage. Require zero
+observed unauthorized reads/writes or deleted-item retrieval in deterministic tests; report denominators and
+confidence intervals. Compare quality and cost against STM-only; do not claim improvement before
+measurement.
+M14 - MemTrellis integration (execute during M3-M4)
+Deliver pinned dependency, adapter, STM/LTM wiring, scoped memory metadata, Compose service or library
+packaging, shared Groq budget and failure handling. Pass offline multi-turn, cross-session, restart, exact recall,
+conflict and isolation tests. No local model downloads. Update the main pipeline diagram and API
+documentation.
+M15 - Memory security and evaluation (execute during M5-M9)
+Deliver frozen benchmark manifest, memory ablations, G06 security tests, deletion propagation checks and
+memory telemetry. Extend PyRIT and MultiAgentDojo adapters with custom memory scenarios where
+supported; keep deterministic memory tests independent. Publish raw redacted results and reproducible
+commands. Extend CI with mocked memory contracts and real offline service integration; hosted runs remain
+manual.
+Release handoff and source
+Track M0-M15 in docs/STATUS.md. M10/M13 release requires M14/M15 completion or explicit documented
+blockers. Preserve all nine gates, eight agents, 500K-1M corpus and existing model roles. Source: MemTrellis
+README (API, Docker, evaluation, security and known limits). The integration design and targets are
+proposals; upstream implementation compatibility has not been tested.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / MEMORY ADDENDUM 22
+23 / Mandatory dependency protection
+Binding instruction - overrides earlier conflicting guidance
+Treat MemTrellis and its existing published Docker image as immutable, third-party dependencies. Use
+them as provided. Do not modify, fork, patch, rebuild, replace or publish changes to the MemTrellis
+repository or image.
+Allowed integration
+Read the upstream documentation and source to understand the public API. Pull the existing published
+image, verify its version and digest, and reference it in the SecureAgent RAG Docker Compose
+configuration. Configure supported environment variables, private networking and persistent volumes from
+the consuming project only.
+Forbidden operations
+Do not commit, push, open pull requests, change branches or tags upstream, edit MemTrellis source or
+Dockerfiles, create a derivative MemTrellis image, overwrite registry tags, or alter existing MemTrellis
+containers or volumes. Do not install patches inside the running dependency container.
+Implementation boundary
+All adapters, security policies, memory isolation controls, tests and integration code must reside in the
+SecureAgent RAG repository. Building the new SecureAgent RAG application image and its own CI/CD
+pipeline remains required. Do not change any existing upstream Docker artifacts.
+Compatibility blockers
+If a required MemTrellis feature is unavailable, attempt only supported configuration or an external
+application-side wrapper. If that cannot meet the requirements, document the blocker in docs/STATUS.md
+and request explicit approval before any upstream change. Do not silently substitute another framework or
+rebuild MemTrellis.
+Acceptance criteria for M14, M15 and release
+Record the pinned upstream version and image digest; demonstrate STM/LTM through the supported
+interface; run offline integration and isolation tests using disposable test volumes; verify that no upstream
+files, image tags, existing containers or persistent data were changed. CI must never publish to the
+MemTrellis registry.
+SECUREAGENT RAG / IMPLEMENTATION SPECIFICATION / BINDING ADDENDUM 23

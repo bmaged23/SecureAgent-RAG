@@ -27,6 +27,11 @@ def main(argv=None) -> int:
     b.add_argument("--n", type=int, default=10)
     b.add_argument("--provider", default="", help="groq | mock (default from config)")
     b.add_argument("--config", default="configs/default.yaml")
+    g = sub.add_parser("graph-smoke", help="end-to-end multi-agent graph smoke test (hosted unless --provider mock)")
+    g.add_argument("--size", type=int, default=500000)
+    g.add_argument("--seed", type=int, default=42)
+    g.add_argument("--n", type=int, default=5)
+    g.add_argument("--provider", default="")
     a = p.parse_args(argv)
     if a.cmd == "ingest":
         from .data.ingest import main_ingest
@@ -37,6 +42,9 @@ def main(argv=None) -> int:
     if a.cmd == "build-bm25":
         from .retrieval.build_index import main_build
         return main_build(a.size, a.seed, ROOT)
+    if a.cmd == "graph-smoke":
+        from .graph.smoke import main_smoke
+        return main_smoke(a.size, a.seed, a.n, a.provider, ROOT)
     if a.cmd == "baseline":
         from .agents.run_baseline import main_baseline
         return main_baseline(a.size, a.seed, a.n, a.provider, ROOT, a.config)

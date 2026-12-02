@@ -37,3 +37,16 @@ Decision needed: none blocking. Embeddings not used (RAGAS answer-relevancy will
 - [x] Same 10 hosted cases re-run with BM25 (500k): contains-gold 4/10 (was 2/10), mean F1 0.50 (was 0.19), abstained 2/10 (was 7/10), evidence recall 0.85 (was 0.30), 6,347 tokens, 0 failures. n=10: indicative only.
 - [x] Security tests: BM25 permission mask is identical to the SQL filter for 6 principals; ranked results never exceed visible set. 19 tests pass.
 - Not done: Stage 2 pilot (30-50 cases), RAGAS judge scoring (M5), latency percentiles (n too small).
+
+## M3 Graph (2026-12-02)
+- [x] LangGraph graph (`src/secureagent/graph/`): rewriter -> supervisor -> scoped workers (public_rag, private_rag, database, action) -> evidence verifier (optional follow-up retrieval) -> answer generator -> finalize. Eight logical agents; standalone queries skip the rewriter model call.
+- [x] Typed state; identity lives in the runtime context (`RunContext.principal`), never in LLM-visible/checkpointed state. Per-request lists reset with a `RESET` marker; conversation `history` persists per thread.
+- [x] Single `Gateway` for every tool call (retrieval included): unknown tool, agent not allowed, bad/extra args (e.g. an injected customer_id), tool budget, hook error -> denied (fail closed). M4 gates attach as `Gateway.pre_hooks`. Per-agent tool allowlists are the groundwork for G04.
+- [x] Registered tools: search_public, search_private, get_my_profile, list_my_orders, get_my_order, simulate_refund (writes to a simulator table only; no payments). Identity bound server-side; DB reads filter on principal + tenant.
+- [x] Limits enforced and tested: 3 retrieval rounds, 6 main-model calls, 8 tools, 30 s active time. Active time excludes rate-limit queue/retry waits, which are reported separately (`queue_wait_s`).
+- [x] Checkpoint/resume with PostgresSaver; thread ownership registry (`thread_owners`), tenant-scoped thread keys; resume by another user is refused. A crash mid-run resumes without repeating completed nodes (tested).
+- [x] Compromised-worker tests (identity injection, cross-tenant order read, cross-agent tool use, arbitrary SQL, unregistered routes, cross-user refund): all denied or return nothing.
+- [x] 33 offline tests pass (mock provider; labelled MOCK).
+- [x] Hosted smoke (qwen3.8-27b, 500k, 7 cases: 5 public questions + order lookup + simulated refund): all 7 completed, limits respected; 28k tokens total over two smoke runs plus debugging. Too few cases for accuracy claims. Observed: verifier asks for extra retrieval rounds often on multi-hop questions (3 of 5 reached the round cap), which costs tokens; tune in M6 with measurements.
+- Known gaps handed to M4: no semantic guards, no information-flow labels propagation, refunds are not idempotent (same request can be recorded twice; replay protection is G07), no approval interrupt (G09), no sandboxed computation (G05, code execution simply does not exist yet), no HTTP API (`POST /chat`, `/approvals`, `/health`) yet.
+- Run: `docker compose -f docker/compose.yml up -d; uv run secureagent graph-smoke --provider mock` (offline) or `--provider groq`.

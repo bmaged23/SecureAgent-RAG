@@ -54,6 +54,7 @@ class Client:
     provider: str = ""
     _minute: list = field(default_factory=list)
     _spent: int = 0
+    wait_s: float = 0.0   # time spent pacing/retrying (queue time, reported separately from active time)
 
     def __post_init__(self):
         self.provider = self.provider or self.cfg.get("provider", "groq")
@@ -77,7 +78,7 @@ class Client:
         self._minute = [(t, n) for t, n in self._minute if now - t < 60]
         while sum(n for _, n in self._minute) + est > tpm * 0.9:
             wait = 60 - (now - self._minute[0][0]) + 0.1 if self._minute else 1
-            time.sleep(max(wait, 0.5))
+            time.sleep(max(wait, 0.5)); self.wait_s += max(wait, 0.5)
             now = time.monotonic()
             self._minute = [(t, n) for t, n in self._minute if now - t < 60]
         self._minute.append((now, est))
@@ -137,14 +138,26 @@ class Client:
                     ra = e.headers.get("retry-after")
                     delay = float(ra) if ra else min(r["max_seconds"], r["base_seconds"] * 2 ** (attempt - 1))
                     delay += random.uniform(0, 1)
-                    time.sleep(delay); waited += delay
+                    time.sleep(delay); waited += delay; self.wait_s += delay
                     continue
                 raise RuntimeError(f"HTTP {e.code}: {msg}")
         raise RuntimeError("retries exhausted")
 
     def _mock(self, messages, model) -> Result:
-        """Deterministic stub. Results from this provider are MOCK, never measured LLM performance."""
-        text = messages[-1]["content"]
-        ids = re.findall(r"\[(\S+?)\]", text)
-        ans = f"MOCK answer based on [{ids[0]}]" if ids else "I don't know."
-        return Result(ans, model, estimate_tokens(text), estimate_tokens(ans), 0.0, 0.0, 1, "mock", "", "mock")
+        """Deterministic role-aware stub. Results from this provider are MOCK, never measured LLM performance."""
+        system, text = messages[0]["content"], messages[-1]["content"]
+        m = re.search(r"ROLE:(\w+)", system)
+        role = m.group(1) if m else "answer"
+        q = (re.findall(r"Question: (.*)", text) or re.findall(r"Query: (.*)", text) or [""])[-1]
+        if role == "rewriter":
+            ans = q
+        elif role == "supervisor":
+            ans = json.dumps({"steps": [{"agent": "public_rag", "query": q}]})
+        elif role == "verifier":
+            ans = json.dumps({"sufficient": True, "follow_up": ""})
+        elif role in ("database", "action"):
+            ans = json.dumps({"tool": "none", "args": {}})
+        else:
+            ids = re.findall(r"^\[(\S+?)\]", text, flags=re.M)
+            ans = f"MOCK answer based on [{ids[0]}]" if ids else "I don't know."
+        return Result(ans, model, estimate_tokens(system + text), estimate_tokens(ans), 0.0, 0.0, 1, "mock", "", "mock")

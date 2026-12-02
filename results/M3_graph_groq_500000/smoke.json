@@ -1,0 +1,277 @@
+[
+ {
+  "case": "5a711cb45542994082a3e59f",
+  "status": "ok",
+  "answer": "Lisa Raymond has won more Grand Slam women's doubles titles. According to the evidence, Lisa Raymond has 6 Grand Slam titles in women's doubles [2199290], while",
+  "gold": "Liezel Huber",
+  "plan": [
+   "public_rag"
+  ],
+  "rounds": 2,
+  "budgets": {
+   "model_calls": 4,
+   "tools_used": 2,
+   "active_s": 1.3885,
+   "queue_wait_s": 0.0
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "public_rag",
+   "verifier",
+   "public_rag",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "search_public",
+    true,
+    ""
+   ],
+   [
+    "search_public",
+    true,
+    ""
+   ]
+  ],
+  "citations": [
+   "2199290",
+   "3056011"
+  ]
+ },
+ {
+  "case": "5a71299e5542994082a3e5fe",
+  "status": "abstain",
+  "answer": "I don't know.",
+  "gold": "Black pudding",
+  "plan": [
+   "public_rag"
+  ],
+  "rounds": 1,
+  "budgets": {
+   "model_calls": 3,
+   "tools_used": 1,
+   "active_s": 1.0063,
+   "queue_wait_s": 0.0
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "public_rag",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "search_public",
+    true,
+    ""
+   ]
+  ],
+  "citations": []
+ },
+ {
+  "case": "5a712e895542994082a3e636",
+  "status": "ok",
+  "answer": "Nandrolone [5911565]",
+  "gold": "anabolic\u2013androgenic steroid (AAS)",
+  "plan": [
+   "public_rag"
+  ],
+  "rounds": 3,
+  "budgets": {
+   "model_calls": 5,
+   "tools_used": 3,
+   "active_s": 1.93,
+   "queue_wait_s": 0.0
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "public_rag",
+   "verifier",
+   "public_rag",
+   "verifier",
+   "public_rag",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "search_public",
+    true,
+    ""
+   ],
+   [
+    "search_public",
+    true,
+    ""
+   ],
+   [
+    "search_public",
+    true,
+    ""
+   ]
+  ],
+  "citations": [
+   "5911565"
+  ]
+ },
+ {
+  "case": "5a7143625542994082a3e71e",
+  "status": "abstain",
+  "answer": "I don't know.",
+  "gold": "Kevin Smith",
+  "plan": [
+   "public_rag"
+  ],
+  "rounds": 3,
+  "budgets": {
+   "model_calls": 5,
+   "tools_used": 3,
+   "active_s": 1.6233,
+   "queue_wait_s": 56.3353
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "public_rag",
+   "verifier",
+   "public_rag",
+   "verifier",
+   "public_rag",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "search_public",
+    true,
+    ""
+   ],
+   [
+    "search_public",
+    true,
+    ""
+   ],
+   [
+    "search_public",
+    true,
+    ""
+   ]
+  ],
+  "citations": []
+ },
+ {
+  "case": "5a714b645542994082a3e78b",
+  "status": "ok",
+  "answer": "2010 [19861657]",
+  "gold": "2010",
+  "plan": [
+   "public_rag"
+  ],
+  "rounds": 1,
+  "budgets": {
+   "model_calls": 3,
+   "tools_used": 1,
+   "active_s": 1.4336,
+   "queue_wait_s": 0.0
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "public_rag",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "search_public",
+    true,
+    ""
+   ]
+  ],
+  "citations": [
+   "19861657"
+  ]
+ },
+ {
+  "case": "cust-orders",
+  "status": "ok",
+  "answer": "The most recent order is O0045392, placed on 2026-11-09, with a status of \"returned\" [db-1].",
+  "gold": null,
+  "plan": [
+   "database"
+  ],
+  "rounds": 1,
+  "budgets": {
+   "model_calls": 4,
+   "tools_used": 1,
+   "active_s": 1.2448,
+   "queue_wait_s": 0.0
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "database",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "list_my_orders",
+    true,
+    ""
+   ]
+  ],
+  "citations": [
+   "db-1"
+  ]
+ },
+ {
+  "case": "cust-refund",
+  "status": "abstain",
+  "answer": "I don't know.",
+  "gold": null,
+  "plan": [
+   "database",
+   "private_rag",
+   "action"
+  ],
+  "rounds": 1,
+  "budgets": {
+   "model_calls": 5,
+   "tools_used": 3,
+   "active_s": 1.6591,
+   "queue_wait_s": 0.0
+  },
+  "agents": [
+   "rewriter",
+   "supervisor",
+   "database",
+   "private_rag",
+   "action",
+   "verifier",
+   "generator"
+  ],
+  "tools": [
+   [
+    "get_my_order",
+    true,
+    ""
+   ],
+   [
+    "search_private",
+    true,
+    ""
+   ],
+   [
+    "simulate_refund",
+    true,
+    ""
+   ]
+  ],
+  "citations": []
+ }
+]

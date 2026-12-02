@@ -13,6 +13,11 @@ def connect():
     return psycopg.connect(DSN)
 
 
+def connect_rw():
+    """Autocommit connection for the runtime (tools, thread registry)."""
+    return psycopg.connect(DSN, autocommit=True)
+
+
 def main_load(size: int, seed: int, root: Path) -> int:
     d = root / f"data/build/{size}_seed{seed}"
     with connect() as conn, conn.cursor() as cur:

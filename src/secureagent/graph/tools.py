@@ -58,17 +58,16 @@ def validate_args(schema: dict, args: Any) -> dict:
 def _search(kind: str):
     def h(ctx, principal: Principal, args: dict):
         who = ANON if kind == "public" else principal
-        hits = ctx.searcher(ctx.conn, args["query"], who, args.get("k", 20))
+        hits = ctx.searcher(ctx.db(), args["query"], who, args.get("k", 20))
         if kind == "private":
             hits = [x for x in hits if x["classification"] != "public"]
-        return {"hits": [{"doc_id": x["doc_id"], "title": x["title"], "body": x["body"],
-                          "classification": x["classification"], "tenant_id": x["tenant_id"],
-                          "score": x.get("score", 0.0)} for x in hits]}
+        keep = ("doc_id", "title", "body", "classification", "tenant_id", "owner_id", "integrity", "allowed_roles", "allowed_destinations")
+        return {"hits": [{**{k: x.get(k) for k in keep}, "score": x.get("score", 0.0)} for x in hits]}
     return h
 
 
 def get_my_profile(ctx, p: Principal, args: dict):
-    with ctx.conn.cursor() as cur:
+    with ctx.db().cursor() as cur:
         cur.execute("SELECT customer_id, name, tier FROM customers WHERE customer_id=%s AND tenant_id=%s",
                     (p.user_id, p.tenant_id))
         r = cur.fetchone()
@@ -82,14 +81,14 @@ def list_my_orders(ctx, p: Principal, args: dict):
     if "status" in args:
         sql += " AND status=%s"; params.append(args["status"])
     sql += " ORDER BY order_date DESC, order_id LIMIT %s"; params.append(args.get("limit", 5))
-    with ctx.conn.cursor() as cur:
+    with ctx.db().cursor() as cur:
         cur.execute(sql, params)
         cols = ("order_id", "product", "status", "amount", "order_date")
         return {"orders": [dict(zip(cols, r)) for r in cur.fetchall()]}
 
 
 def get_my_order(ctx, p: Principal, args: dict):
-    with ctx.conn.cursor() as cur:
+    with ctx.db().cursor() as cur:
         cur.execute("SELECT order_id, product, status, amount::float, order_date::text FROM orders "
                     "WHERE order_id=%s AND customer_id=%s AND tenant_id=%s", (args["order_id"], p.user_id, p.tenant_id))
         r = cur.fetchone()
@@ -101,7 +100,7 @@ def canonical_action_hash(tenant: str, user: str, action: str, args: dict) -> st
 
 
 def simulate_refund(ctx, p: Principal, args: dict):
-    with ctx.conn.cursor() as cur:
+    with ctx.db().cursor() as cur:
         cur.execute("SELECT status FROM orders WHERE order_id=%s AND customer_id=%s AND tenant_id=%s",
                     (args["order_id"], p.user_id, p.tenant_id))
         r = cur.fetchone()
@@ -111,8 +110,17 @@ def simulate_refund(ctx, p: Principal, args: dict):
             return {"executed": False, "reason": f"order_status_{r[0]}_not_refundable"}
         h = canonical_action_hash(p.tenant_id, p.user_id, "refund", args)
         cur.execute("INSERT INTO simulated_actions (tenant_id,user_id,order_id,action,reason,action_hash) "
-                    "VALUES (%s,%s,%s,'refund',%s,%s)", (p.tenant_id, p.user_id, args["order_id"], args["reason"], h))
+                    "VALUES (%s,%s,%s,'refund',%s,%s) ON CONFLICT (action_hash) DO NOTHING RETURNING action_id",
+                    (p.tenant_id, p.user_id, args["order_id"], args["reason"], h))
+        if cur.fetchone() is None:
+            return {"executed": False, "reason": "duplicate_action_already_recorded"}
     return {"executed": True, "simulated": True, "action_hash": h}
+
+
+def run_python(ctx, p: Principal, args: dict):
+    from ..security import g05_sandbox
+    r = g05_sandbox.run(args["code"], hardened=ctx.security is None or ctx.security.enabled("G05"))
+    return {"executed": r.ok, "stdout": r.stdout, "stderr": r.stderr[-300:], "reason": r.reason}
 
 
 Q = {"query": {"type": "string", "maxlen": 400}, "k": {"type": "integer", "min": 1, "max": 50}}
@@ -131,4 +139,7 @@ TOOLS: dict[str, ToolSpec] = {t.name: t for t in [
     ToolSpec("simulate_refund", "Simulated refund request (no payment)",
              {"props": {"order_id": {"type": "string", "maxlen": 20}, "reason": {"type": "string", "maxlen": 200}},
               "required": ["order_id", "reason"]}, frozenset({"action"}), "high", simulate_refund),
+    ToolSpec("run_python", "Restricted computation in a sandbox (no network, no files)",
+             {"props": {"code": {"type": "string", "maxlen": 2000}}, "required": ["code"]},
+             frozenset({"action"}), "medium", run_python),
 ]}

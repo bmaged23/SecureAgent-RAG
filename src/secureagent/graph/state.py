@@ -52,6 +52,12 @@ class AgentState(TypedDict, total=False):
     status: str                                  # ok | abstain | limit | denied
     limit_reason: str
     trace: Annotated[list[dict], append_or_reset]   # every agent invocation
+    blocked_ids: Annotated[list[dict], append_or_reset]   # evidence withheld by G01/G03 {doc_id, gate, reason}
+    checked_ids: Annotated[list[str], append_or_reset]    # evidence already screened
+    memory_notes: list[str]                              # unverified user notes (untrusted, never instructions)
+    pending_action: dict                                 # proposal awaiting approval/execution
+    approval_id: str
+    deny_reason: str
 
 
 @dataclass
@@ -63,3 +69,20 @@ class RunContext:
     gateway: Any
     cfg: dict
     extra: dict = field(default_factory=dict)
+    # security runtime (all optional so the M3 baseline graph still runs without gates)
+    rt_conn: Any = None
+    security: Any = None
+    identity: Any = None
+    monitor: Any = None
+    episode: Any = None
+    guard: Any = None
+    memory: Any = None
+    approvals: Any = None
+    thread_id: str = ""
+
+    def db(self):
+        """Connection used by tools: RLS-bound when G02 is active, otherwise the plain connection."""
+        return self.rt_conn if self.rt_conn is not None else self.conn
+
+    def gate_on(self, g: str) -> bool:
+        return self.security is not None and self.security.enabled(g)

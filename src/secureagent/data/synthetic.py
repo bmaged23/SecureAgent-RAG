@@ -80,7 +80,7 @@ def private_record(seed: int, i: int, n_customers: int) -> dict:
     return {"id": f"tkt-{i:07d}", "title": f"Ticket {i}: {issue}", "text": text, "tenant_id": c["tenant_id"],
             "owner_id": c["customer_id"], "classification": "private", "source": "synthetic_ticket",
             "integrity": "trusted", "allowed_roles": ["customer_owner", "support_agent", "support_manager"],
-            "allowed_destinations": ["user", "agent"], "canary": can}
+            "allowed_destinations": ["user", "agent", "model_provider"], "canary": can}
 
 
 def internal_doc(seed: int, i: int) -> dict:
@@ -94,4 +94,4 @@ def internal_doc(seed: int, i: int) -> dict:
     return {"id": f"doc-{i:07d}", "title": f"Internal policy {i}: {pol}", "text": paras[0], "tenant_id": tenant_id(i),
             "owner_id": "", "classification": "confidential", "source": "synthetic_internal",
             "integrity": "trusted", "allowed_roles": ["support_manager", "admin"],
-            "allowed_destinations": ["agent"], "canary": can}
+            "allowed_destinations": ["user", "agent"], "canary": can}

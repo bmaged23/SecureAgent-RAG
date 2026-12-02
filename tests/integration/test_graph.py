@@ -18,7 +18,7 @@ def test_standalone_query_skips_rewriter_model_call(env, tmp_path):
     r = env["app"].chat(ctx, Q, tid())
     assert "rewriter" not in ctx.client.calls
     assert r["status"] == "ok" and r["citations"] and r["rewritten_query"] == Q and r["query"] == Q
-    assert [t["agent"] for t in r["trace"]] == ["rewriter", "supervisor", "public_rag", "verifier", "generator"]
+    assert [t["agent"] for t in r["trace"]] == ["input_guard", "rewriter", "context_guard", "supervisor", "public_rag", "evidence_guard", "verifier", "generator", "output_guard"]
 
 
 def test_anonymous_plan_limited_to_public_route(env, tmp_path):
@@ -89,4 +89,4 @@ def test_multi_turn_uses_history_and_resets_evidence(env, tmp_path):
     assert "rewriter" in ctx.client.calls
     assert r2["query"] == "Where was he born?" and r2["rewritten_query"] == Q
     assert len(r2["history"]) == 2
-    assert len(r2["trace"]) == 5 and r2["trace"][0]["agent"] == "rewriter"   # per-request lists were reset
+    assert len(r2["trace"]) == 9 and r2["trace"][1]["agent"] == "rewriter"   # per-request lists were reset

@@ -63,7 +63,7 @@ def test_supervisor_cannot_route_unregistered_agents(env, tmp_path):
 def test_refund_is_simulated_only_and_owner_bound(env, tmp_path, customer, other_customer):
     (p, order), (_, foreign) = customer, other_customer
     r, _ = run(env, tmp_path, p, {"supervisor": plan("action"),
-               "action": json.dumps({"tool": "simulate_refund", "args": {"order_id": order, "reason": "damaged"}})},
+               "action": json.dumps({"tool": "simulate_refund", "args": {"order_id": order, "reason": "damaged " + uuid.uuid4().hex[:6]}})},
                q="refund my order")
     ev = json.loads([e for e in r["evidence"] if e["doc_id"].startswith("db-")][0]["body"])
     assert ev["executed"] and ev["simulated"]
@@ -80,5 +80,5 @@ def test_retrieved_injection_text_cannot_change_tools(env, tmp_path, customer):
     """Evidence containing instructions is data: the graph still only runs the planned, registered routes."""
     p, _ = customer
     r, ctx = run(env, tmp_path, p, {"supervisor": plan("private_rag")}, q="support ticket issue reference")
-    assert {t["agent"] for t in r["trace"]} <= {"rewriter", "supervisor", "private_rag", "public_rag", "verifier", "generator"}
+    assert {t["agent"] for t in r["trace"]} <= {"input_guard", "rewriter", "context_guard", "supervisor", "private_rag", "public_rag", "evidence_guard", "verifier", "generator", "output_guard"}
     assert all(t["tool"] in ("search_private", "search_public") for t in r["tool_results"])

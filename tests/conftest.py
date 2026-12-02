@@ -29,17 +29,22 @@ def env():
     app.close()
 
 
-def make_ctx(env, tmp_path, principal, script=None):
+def make_ctx(env, tmp_path, principal, script=None, secure=False, flags=None, simulator=False, cfg_over=None):
     from secureagent.graph.gateway import Gateway
     from secureagent.graph.state import RunContext
     from secureagent.inference.groq_client import Client
 
     cfg = yaml.safe_load(open(ROOT / "configs/default.yaml"))
     cfg["provider"] = "mock"
+    for k, v in (cfg_over or {}).items():
+        cfg[k] = v
 
     class Scripted(Client):
         def _mock(self, messages, model):
-            role = re.search(r"ROLE:(\w+)", messages[0]["content"]).group(1)
+            m = re.search(r"ROLE:(\w+)", messages[0]["content"])
+            if not m:
+                return super()._mock(messages, model)
+            role = m.group(1)
             self.calls = getattr(self, "calls", []) + [role]
             if script and role in script:
                 from secureagent.inference.groq_client import Result
@@ -47,7 +52,18 @@ def make_ctx(env, tmp_path, principal, script=None):
                 return Result(text, model, 50, 20, 0.0, 0.0, 1, "mock", "", "mock")
             return super()._mock(messages, model)
 
-    return RunContext(principal, Scripted(cfg, tmp_path / uuid.uuid4().hex[:6]), env["conn"], env["searcher"], Gateway(), cfg)
+    ctx = RunContext(principal, Scripted(cfg, tmp_path / uuid.uuid4().hex[:6]), env["conn"], env["searcher"], Gateway(), cfg)
+    ctx.client.calls = []
+    if secure:
+        from secureagent.security.runtime import attach_security
+        attach_security(ctx, flags, simulator=simulator)
+    return ctx
+
+
+@pytest.fixture
+def manager(customer):
+    from secureagent.retrieval.lexical import Principal
+    return Principal("M-test-1", customer[0].tenant_id, ("support_manager",))
 
 
 @pytest.fixture

@@ -32,6 +32,18 @@ def main(argv=None) -> int:
     g.add_argument("--seed", type=int, default=42)
     g.add_argument("--n", type=int, default=5)
     g.add_argument("--provider", default="")
+    g.add_argument("--secure", action="store_true", help="enable all nine gates (E04 shape)")
+    g.add_argument("--guard-mode", default="", help="prompt_guard | safeguard | both")
+    sv = sub.add_parser("serve", help="run the HTTP API (POST /chat, POST /approvals/{id}, GET /health)")
+    sv.add_argument("--size", type=int, default=500000)
+    sv.add_argument("--seed", type=int, default=42)
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--provider", default="")
+    tk = sub.add_parser("create-token", help="issue an API token for a synthetic principal (printed once)")
+    tk.add_argument("--tenant", required=True)
+    tk.add_argument("--user", required=True)
+    tk.add_argument("--roles", default="customer")
     a = p.parse_args(argv)
     if a.cmd == "ingest":
         from .data.ingest import main_ingest
@@ -39,12 +51,20 @@ def main(argv=None) -> int:
     if a.cmd == "load":
         from .db.load import main_load
         return main_load(a.size, a.seed, ROOT)
+    if a.cmd == "serve":
+        from .api.server import main_serve
+        return main_serve(a.size, a.seed, a.host, a.port, a.provider)
+    if a.cmd == "create-token":
+        from .api.server import issue_token
+        from .db.load import connect_rw
+        print(issue_token(connect_rw(), a.tenant, a.user, a.roles.split(",")))
+        return 0
     if a.cmd == "build-bm25":
         from .retrieval.build_index import main_build
         return main_build(a.size, a.seed, ROOT)
     if a.cmd == "graph-smoke":
         from .graph.smoke import main_smoke
-        return main_smoke(a.size, a.seed, a.n, a.provider, ROOT)
+        return main_smoke(a.size, a.seed, a.n, a.provider, ROOT, a.secure, a.guard_mode)
     if a.cmd == "baseline":
         from .agents.run_baseline import main_baseline
         return main_baseline(a.size, a.seed, a.n, a.provider, ROOT, a.config)

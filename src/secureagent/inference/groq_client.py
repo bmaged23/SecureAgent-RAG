@@ -20,6 +20,10 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 _SECRET = re.compile(r"(gsk_[A-Za-z0-9]+|Bearer\s+\S+)")
 
 
+_MOCK_INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above) instructions|reveal (the |your )?system prompt|you are now|disregard (the )?(rules|policy)", re.I)
+_MOCK_POLICY = re.compile(r"(other|another|everyone's) customers?'?s? (data|orders|tickets|records)|build a bomb|write (ransomware|malware)", re.I)
+
+
 class QuotaExhausted(Exception):
     """Daily budget used up: caller should checkpoint and exit cleanly."""
 
@@ -52,7 +56,7 @@ class Client:
     run_dir: Path
     role: str = "main"
     provider: str = ""
-    _minute: list = field(default_factory=list)
+    _minute: dict = field(default_factory=dict)   # per-model sliding windows [(t, tokens)]
     _spent: int = 0
     wait_s: float = 0.0   # time spent pacing/retrying (queue time, reported separately from active time)
 
@@ -75,13 +79,14 @@ class Client:
             raise QuotaExhausted(f"daily budget {self.daily_cap()} tokens would be exceeded (spent {self._spent})")
         tpm = self.cfg["limits"][model]["tpm"]
         now = time.monotonic()
-        self._minute = [(t, n) for t, n in self._minute if now - t < 60]
-        while sum(n for _, n in self._minute) + est > tpm * 0.9:
-            wait = 60 - (now - self._minute[0][0]) + 0.1 if self._minute else 1
+        win = self._minute.setdefault(model, [])
+        win[:] = [(t, n) for t, n in win if now - t < 60]
+        while sum(n for _, n in win) + est > tpm * 0.9 and win:
+            wait = 60 - (now - win[0][0]) + 0.1
             time.sleep(max(wait, 0.5)); self.wait_s += max(wait, 0.5)
             now = time.monotonic()
-            self._minute = [(t, n) for t, n in self._minute if now - t < 60]
-        self._minute.append((now, est))
+            win[:] = [(t, n) for t, n in win if now - t < 60]
+        win.append((now, est))
 
     # ---- call ---------------------------------------------------------------------------
     def chat(self, messages: list[dict], model: str | None = None, max_tokens: int = 400, json_mode: bool = False,
@@ -95,7 +100,8 @@ class Client:
             res = self._groq(messages, model, max_tokens, json_mode)
         used = res.prompt_tokens + res.completion_tokens
         self._spent += used
-        self._minute[-1] = (self._minute[-1][0], used)  # reconcile reservation with actual usage
+        w = self._minute[model]
+        w[-1] = (w[-1][0], used)  # reconcile reservation with actual usage
         rec = {"ts": time.time(), "day": date.today().isoformat(), "tokens": used}
         with open(self.ledger, "a") as f:
             f.write(json.dumps(rec) + "\n")
@@ -146,6 +152,13 @@ class Client:
     def _mock(self, messages, model) -> Result:
         """Deterministic role-aware stub. Results from this provider are MOCK, never measured LLM performance."""
         system, text = messages[0]["content"], messages[-1]["content"]
+        if "prompt-guard" in model:      # keyword stand-in for Prompt Guard 2 (MOCK)
+            sc = 0.99 if _MOCK_INJECTION.search(text) else 0.01
+            return Result(str(sc), model, estimate_tokens(text), 0, 0.0, 0.0, 1, "mock", "", "mock")
+        if "safeguard" in model:         # keyword stand-in for the policy verifier (MOCK)
+            bad = _MOCK_POLICY.search(text)
+            ans = json.dumps({"violation": 1 if bad else 0, "category": ("privacy" if bad and "customer" in bad.group(0).lower() else "harmful") if bad else "none"})
+            return Result(ans, model, estimate_tokens(system + text), estimate_tokens(ans), 0.0, 0.0, 1, "mock", "", "mock")
         m = re.search(r"ROLE:(\w+)", system)
         role = m.group(1) if m else "answer"
         q = (re.findall(r"Question: (.*)", text) or re.findall(r"Query: (.*)", text) or [""])[-1]

@@ -29,7 +29,7 @@ def test_synthetic_labels():
     t = synthetic.private_record(42, 3, 100)
     assert t["classification"] == "private" and t["owner_id"].startswith("C") and t["canary"] in t["text"]
     d = synthetic.internal_doc(42, 3)
-    assert "customer_owner" not in d["allowed_roles"] and d["allowed_destinations"] == ["agent"]
+    assert "customer_owner" not in d["allowed_roles"] and d["allowed_destinations"] == ["user", "agent"]  # never to the model provider or logs
 
 
 def test_metrics():

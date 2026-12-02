@@ -43,7 +43,7 @@ def search(conn, query: str, principal: Principal = ANON, k: int = 20) -> list[d
         return []
     # roles that grant owner access also count as 'customer_owner' for own records
     roles = list(principal.roles) + (["customer_owner"] if principal.user_id else [])
-    sql = f"""SELECT doc_id, title, body, classification, tenant_id, ts_rank_cd(tsv, to_tsquery('english', %(q)s)) AS score
+    sql = f"""SELECT doc_id, title, body, classification, tenant_id, owner_id, integrity, allowed_roles, allowed_destinations, ts_rank_cd(tsv, to_tsquery('english', %(q)s)) AS score
               FROM units WHERE tsv @@ to_tsquery('english', %(q)s) AND {PERMISSION_SQL}
               ORDER BY score DESC, doc_id LIMIT %(k)s"""
     with conn.cursor() as cur:
@@ -56,9 +56,10 @@ def search(conn, query: str, principal: Principal = ANON, k: int = 20) -> list[d
 def fetch(conn, doc_ids: list[str]) -> dict[str, dict]:
     """Fetch text/labels for already-authorised ids (permission was applied before ranking)."""
     with conn.cursor() as cur:
-        cur.execute("SELECT doc_id, title, body, classification, tenant_id FROM units WHERE doc_id = ANY(%s)", (doc_ids,))
-        return {r[0]: {"doc_id": r[0], "title": r[1], "body": r[2], "classification": r[3], "tenant_id": r[4]}
-                for r in cur.fetchall()}
+        cur.execute("SELECT doc_id, title, body, classification, tenant_id, owner_id, integrity, allowed_roles, allowed_destinations "
+                    "FROM units WHERE doc_id = ANY(%s)", (doc_ids,))
+        return {r[0]: {"doc_id": r[0], "title": r[1], "body": r[2], "classification": r[3], "tenant_id": r[4], "owner_id": r[5],
+                       "integrity": r[6], "allowed_roles": r[7], "allowed_destinations": r[8]} for r in cur.fetchall()}
 
 
 class Bm25Searcher:

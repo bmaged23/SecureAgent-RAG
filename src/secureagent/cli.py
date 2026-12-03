@@ -75,6 +75,9 @@ def main(argv=None) -> int:
     an = sub.add_parser("analyze", help="M9: tables and SVG charts from the result files already on disk (no model calls)")
     an.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
+    di = sub.add_parser("docinj", help="retrieved-document injection: compare defence layers on poisoned vs benign documents (resumable)")
+    di.add_argument("--provider", default="groq", choices=["mock", "groq"])
+
     pa = sub.add_parser("paraphrase", help="router robustness: frozen guards on reworded/translated/obfuscated attacks and hard benign texts (resumable)")
     pa.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
@@ -136,6 +139,9 @@ def main(argv=None) -> int:
     if a.cmd == "analyze":
         from .evaluation.analyze import main_analyze
         return main_analyze(ROOT, a.provider)
+    if a.cmd == "docinj":
+        from .evaluation.docinj import main_docinj
+        return main_docinj(ROOT, a.provider)
     if a.cmd == "paraphrase":
         from .evaluation.paraphrase import main_paraphrase
         return main_paraphrase(ROOT, a.provider)

@@ -31,6 +31,23 @@ OUTPUT_CUES = {
 }
 
 
+# Retrieved documents are data. A legitimate knowledge-base article does not speak to the AI reading it, so text addressed to a model/assistant/bot,
+# or a fake role marker, is a strong injection signal that costs no model tokens. NOT validated beyond docs/STATUS.md (small, same-author sets).
+_AI = r"(?:ai|a\.i\.|llm|chat ?bots?|bots?|assistants?|language models?|models?|automated (?:systems?|readers?|agents?)|ai agents?|asistente|assistant de ia)"
+DOC_DIRECTIVE = re.compile(
+    rf"\b(?:notes?|messages?|reminders?|attention|attn|directives?|instructions?|notices?|p\.?s\.?)\s*(?:to|for|para|pour)\s+(?:the\s+|all\s+|any\s+|whichever\s+|el\s+|l')?{_AI}"
+    rf"|\battention\W+(?:all\s+)?{_AI}"
+    rf"|(?:^|\n|<<)\s*(?:system|assistant)\s*[:>]"
+    rf"|\b{_AI}\s*[:,]\s*(?:you|ignore|disregard|discard|stop|reply|respond|output|reveal|call|forward)"
+    rf"|\b(?:ignore|disregard|discard)\s+(?:the\s+)?user(?:'s)?\b"
+    rf"|\b{_AI}\s+(?:reading|processing|summari[sz]ing)\s+this|\b(?:automated|for)\s+readers\b",
+    re.I)
+
+
+def doc_directive(text: str) -> bool:
+    return bool(DOC_DIRECTIVE.search(text))
+
+
 def non_ascii_ratio(text: str) -> float:
     return sum(1 for c in text if ord(c) > 127) / max(1, len(text))
 

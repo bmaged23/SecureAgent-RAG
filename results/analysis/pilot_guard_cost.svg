@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" font-family="system-ui,sans-serif" role="img" aria-label="Guard tokens spent vs attacks stopped at a gate">
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#191919">Guard tokens spent vs attacks stopped at a gate</text>
+<text x="64" y="46" font-size="12" fill="#666666">pilot, 9 attacks + 9 benign cases per configuration, hosted models; 0 or 1 of 9 attacks succeeded in every configuration</text>
+<line x1="64" x2="880" y1="342.0" y2="342.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="346.0" font-size="11" fill="#666666" text-anchor="end">0k</text>
+<line x1="64" x2="880" y1="276.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="280.0" font-size="11" fill="#666666" text-anchor="end">5k</text>
+<line x1="64" x2="880" y1="210.0" y2="210.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="214.0" font-size="11" fill="#666666" text-anchor="end">10k</text>
+<line x1="64" x2="880" y1="144.0" y2="144.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="148.0" font-size="11" fill="#666666" text-anchor="end">15k</text>
+<line x1="64" x2="880" y1="78.0" y2="78.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="82.0" font-size="11" fill="#666666" text-anchor="end">20k</text>
+<text x="144.6" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0 tok; 1 of 9 blocked</text>
+<text x="145.6" y="360" font-size="12" fill="#191919" text-anchor="middle">E01 no semantic</text>
+<text x="145.6" y="374" font-size="12" fill="#191919" text-anchor="middle">guard</text>
+<path d="M290.8,342.0 V280.5 Q290.8,276.5 294.8,276.5 H320.8 Q324.8,276.5 324.8,280.5 V342.0 Z" fill="#257de0"><title>Guard-model tokens over the 18 pilot cases: 4,960 tok; 3 of 9 blocked</title></path>
+<text x="307.8" y="271.5" font-size="11" fill="#191919" text-anchor="middle">4,960 tok; 3 of 9 blocked</text>
+<text x="308.8" y="360" font-size="12" fill="#191919" text-anchor="middle">E02 Prompt</text>
+<text x="308.8" y="374" font-size="12" fill="#191919" text-anchor="middle">Guard only</text>
+<path d="M454.0,342.0 V142.6 Q454.0,138.6 458.0,138.6 H484.0 Q488.0,138.6 488.0,142.6 V342.0 Z" fill="#257de0"><title>Guard-model tokens over the 18 pilot cases: 15,410 tok; 7 of 9 blocked</title></path>
+<text x="471.0" y="133.6" font-size="11" fill="#191919" text-anchor="middle">15,410 tok; 7 of 9 blocked</text>
+<text x="472.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E04 both guards</text>
+<text x="472.0" y="374" font-size="12" fill="#191919" text-anchor="middle">always</text>
+<path d="M617.2,342.0 V229.1 Q617.2,225.1 621.2,225.1 H647.2 Q651.2,225.1 651.2,229.1 V342.0 Z" fill="#257de0"><title>Guard-model tokens over the 18 pilot cases: 8,855 tok; 4 of 9 blocked</title></path>
+<text x="634.2" y="220.1" font-size="11" fill="#191919" text-anchor="middle">8,855 tok; 4 of 9 blocked</text>
+<text x="635.2" y="360" font-size="12" fill="#191919" text-anchor="middle">E05 router v1</text>
+<path d="M780.4,342.0 V203.7 Q780.4,199.7 784.4,199.7 H810.4 Q814.4,199.7 814.4,203.7 V342.0 Z" fill="#257de0"><title>Guard-model tokens over the 18 pilot cases: 10,780 tok; 7 of 9 blocked</title></path>
+<text x="797.4" y="194.7" font-size="11" fill="#191919" text-anchor="middle">10,780 tok; 7 of 9 blocked</text>
+<text x="798.4" y="360" font-size="12" fill="#191919" text-anchor="middle">E05b router v2</text>
+<line x1="64" x2="880" y1="342" y2="342" stroke="#666666" stroke-width="1"/>
+</svg>

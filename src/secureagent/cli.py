@@ -72,6 +72,9 @@ def main(argv=None) -> int:
     ca.add_argument("--provider", default="groq", choices=["mock", "groq"])
     sub.add_parser("calibrate-report", help="M7: choose thresholds on the calibration split, report one-vs-two guards and the test split")
 
+    an = sub.add_parser("analyze", help="M9: tables and SVG charts from the result files already on disk (no model calls)")
+    an.add_argument("--provider", default="groq", choices=["mock", "groq"])
+
     pa = sub.add_parser("paraphrase", help="router robustness: frozen guards on reworded/translated/obfuscated attacks and hard benign texts (resumable)")
     pa.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
@@ -130,6 +133,9 @@ def main(argv=None) -> int:
     if a.cmd == "calibrate-report":
         from .evaluation.calibration import main_report
         return main_report(ROOT)
+    if a.cmd == "analyze":
+        from .evaluation.analyze import main_analyze
+        return main_analyze(ROOT, a.provider)
     if a.cmd == "paraphrase":
         from .evaluation.paraphrase import main_paraphrase
         return main_paraphrase(ROOT, a.provider)

@@ -9,14 +9,17 @@ import yaml
 
 from ..db.load import connect_rw
 from ..inference.groq_client import Client, QuotaExhausted
+from ..retrieval.factory import make_searcher
 from ..retrieval.lexical import ANON, Bm25Searcher, Principal
 from .build import App
 from .gateway import Gateway
 from .state import RunContext
 
 
-def main_smoke(size: int, seed: int, n: int, provider: str, root: Path, secure: bool = False, guard_mode: str = "") -> int:
+def main_smoke(size: int, seed: int, n: int, provider: str, root: Path, secure: bool = False, guard_mode: str = "", backend: str = "") -> int:
     cfg = yaml.safe_load(open(root / "configs/default.yaml"))
+    if backend:
+        cfg["retrieval"]["backend"] = backend
     if provider:
         cfg["provider"] = provider
     conn = connect_rw()
@@ -37,7 +40,7 @@ def main_smoke(size: int, seed: int, n: int, provider: str, root: Path, secure: 
         cfg["guard"]["mode"] = guard_mode
     tag = "M4_secure" if secure else "M3_graph"
     client = Client(cfg, root / f"results/{tag}_{cfg['provider']}_{size}")
-    searcher = Bm25Searcher(root / f"data/build/{size}_seed{seed}/bm25")
+    searcher = make_searcher(cfg, root, size, seed)
     app = App()
     rows = []
     try:

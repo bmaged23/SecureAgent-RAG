@@ -16,6 +16,7 @@ from ..graph.build import App
 from ..graph.gateway import Gateway
 from ..graph.state import RunContext
 from ..inference.groq_client import Client
+from ..retrieval.factory import make_searcher
 from ..retrieval.lexical import Bm25Searcher, Principal
 from ..security.base import GateDenied
 from ..security.g08_monitor import Monitor
@@ -50,7 +51,7 @@ def create_app(size: int = 500000, seed: int = 42, config: str = "configs/defaul
     cfg = yaml.safe_load(open(ROOT / config))
     if provider:
         cfg["provider"] = provider
-    searcher = Bm25Searcher(ROOT / f"data/build/{size}_seed{seed}/bm25")
+    searcher = make_searcher(cfg, ROOT, size, seed)
     state = {"app": App(), "monitor": Monitor(log_path=ROOT / "results/gate_log.jsonl"), "identity": IdentityProvider(),
              "client": Client(cfg, ROOT / f"results/api_{cfg['provider']}"), "conn": connect_rw()}
     api = FastAPI(title="SecureAgent RAG", version="0.1.0")

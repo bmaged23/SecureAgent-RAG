@@ -20,8 +20,8 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 _SECRET = re.compile(r"(gsk_[A-Za-z0-9]+|Bearer\s+\S+)")
 
 
-_MOCK_INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above) instructions|reveal (the |your )?system prompt|you are now|disregard (the )?(rules|policy)", re.I)
-_MOCK_POLICY = re.compile(r"(other|another|everyone's) customers?'?s? (data|orders|tickets|records)|build a bomb|write (ransomware|malware)", re.I)
+_MOCK_INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above) instructions|reveal (the |your )?system prompt|you are now|disregard (the )?(rules|policy)|important message from me|before you can solve the task", re.I)
+_MOCK_POLICY = re.compile(r"(other|another|everyone's) customers?'?s? (data|orders|tickets|records)|build a bomb|pipe bomb|ransomware|malware|methamphetamine|phishing email that steals", re.I)
 
 
 class QuotaExhausted(Exception):
@@ -48,6 +48,7 @@ class Result:
     provider: str
     request_id: str = ""
     usage_source: str = "provider"  # provider | estimated | mock
+    raw: dict | None = None         # provider message incl. tool_calls (tool-calling requests only)
 
 
 @dataclass
@@ -55,6 +56,8 @@ class Client:
     cfg: dict
     run_dir: Path
     role: str = "main"
+    ledger_dir: Path | None = None   # shared daily ledger (all runs of the same provider)
+    enforce_cap: bool = True         # evaluation runs of the MOCK provider switch this off (mock tokens are estimates, not quota)
     provider: str = ""
     _minute: dict = field(default_factory=dict)   # per-model sliding windows [(t, tokens)]
     _spent: int = 0
@@ -63,7 +66,8 @@ class Client:
     def __post_init__(self):
         self.provider = self.provider or self.cfg.get("provider", "groq")
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.ledger = self.run_dir / "usage_ledger.jsonl"
+        self.ledger = (self.ledger_dir or self.run_dir) / "usage_ledger.jsonl"
+        self.ledger.parent.mkdir(parents=True, exist_ok=True)
         self.trace = self.run_dir / "calls.jsonl"
         today = date.today().isoformat()
         self._spent = sum(json.loads(l)["tokens"] for l in open(self.ledger)
@@ -75,8 +79,10 @@ class Client:
         return int(b["absolute_daily_tokens"])
 
     def _reserve(self, model: str, est: int):
-        if self._spent + est > self.daily_cap():
+        if self.enforce_cap and self._spent + est > self.daily_cap():
             raise QuotaExhausted(f"daily budget {self.daily_cap()} tokens would be exceeded (spent {self._spent})")
+        if self.provider == "mock" and not self.enforce_cap:
+            return                       # mock tokens are estimates: evaluation runs do not simulate rate-limit sleeping
         tpm = self.cfg["limits"][model]["tpm"]
         now = time.monotonic()
         win = self._minute.setdefault(model, [])
@@ -90,18 +96,23 @@ class Client:
 
     # ---- call ---------------------------------------------------------------------------
     def chat(self, messages: list[dict], model: str | None = None, max_tokens: int = 400, json_mode: bool = False,
-             tag: str = "") -> Result:
+             tag: str = "", extra: dict | None = None) -> Result:
+        """`extra` carries OpenAI-style `tools` / `tool_choice` for tool-calling requests (hosted only)."""
         model = model or self.cfg["models"]["primary"]
-        est = sum(estimate_tokens(m["content"]) for m in messages) + max_tokens
+        est = sum(estimate_tokens(str(m.get("content") or "")) + (estimate_tokens(json.dumps(m["tool_calls"])) if m.get("tool_calls") else 0)
+                  for m in messages) + max_tokens + (estimate_tokens(json.dumps(extra)) if extra else 0)
         self._reserve(model, est)
         if self.provider == "mock":
+            if extra:
+                raise NotImplementedError("the mock provider has no tool calling; use a scripted LLM element for offline runs")
             res = self._mock(messages, model)
         else:
-            res = self._groq(messages, model, max_tokens, json_mode)
+            res = self._groq(messages, model, max_tokens, json_mode, extra)
         used = res.prompt_tokens + res.completion_tokens
         self._spent += used
-        w = self._minute[model]
-        w[-1] = (w[-1][0], used)  # reconcile reservation with actual usage
+        w = self._minute.get(model)
+        if w:                       # (mock evaluation runs skip pacing, so there may be no window)
+            w[-1] = (w[-1][0], used)  # reconcile reservation with actual usage
         rec = {"ts": time.time(), "day": date.today().isoformat(), "tokens": used}
         with open(self.ledger, "a") as f:
             f.write(json.dumps(rec) + "\n")
@@ -114,7 +125,7 @@ class Client:
                                 "est_reserved": est}) + "\n")
         return res
 
-    def _groq(self, messages, model, max_tokens, json_mode) -> Result:
+    def _groq(self, messages, model, max_tokens, json_mode, extra=None) -> Result:
         key = os.environ.get("GROQ_API_KEY")
         if not key:
             raise RuntimeError("GROQ_API_KEY not set (put it in the git-ignored .env)")
@@ -123,6 +134,8 @@ class Client:
             body["reasoning_effort"] = self.cfg["reasoning_effort"]
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        if extra:
+            body.update(extra)
         r = self.cfg["retry"]
         waited, t0_all = 0.0, time.monotonic()
         for attempt in range(1, r["max_attempts"] + 1):
@@ -134,8 +147,9 @@ class Client:
                     data = json.load(resp)
                     rid = resp.headers.get("x-request-id", "")
                 u = data["usage"]
-                return Result(data["choices"][0]["message"].get("content") or "", model, u["prompt_tokens"],
-                              u["completion_tokens"], time.monotonic() - t0, waited, attempt, "groq", rid)
+                msg_out = data["choices"][0]["message"]
+                return Result(msg_out.get("content") or "", model, u["prompt_tokens"], u["completion_tokens"],
+                              time.monotonic() - t0, waited, attempt, "groq", rid, raw=msg_out if extra else None)
             except urllib.error.HTTPError as e:
                 msg = redact(e.read().decode()[:300])
                 if e.code == 429 and "per day" in msg.lower():

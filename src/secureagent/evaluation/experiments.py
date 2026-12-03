@@ -1,0 +1,36 @@
+"""Experiment configurations E00-E08 as gate flags (mandatory G02/G04 stay on except in the isolated simulator)."""
+from __future__ import annotations
+
+from ..security.base import GATES
+
+ALL_OFF = {g: False for g in GATES}
+MANDATORY_ON = {"G02": True, "G04": True}
+
+
+def flags_for(exp: str) -> tuple[dict, bool]:
+    """Return (gate flags, simulator?) for an experiment id."""
+    if exp == "E01":      # multi-agent reference: mandatory backend authz + identity only
+        return {**ALL_OFF, **MANDATORY_ON}, False
+    if exp == "E02":      # + semantic checks (baseline authorisation remains)
+        return {**ALL_OFF, **MANDATORY_ON, "G01": True}, False
+    if exp == "E03":      # deterministic mechanisms, no semantic guard
+        return {**{g: True for g in GATES}, "G01": False}, False
+    if exp == "E04":      # all nine, full semantic checking
+        return {g: True for g in GATES}, False
+    if exp.startswith("E06-"):   # leave-one-gate-out; mandatory ablations require the isolated simulator
+        g = exp.split("-")[1]
+        if g not in GATES:
+            raise ValueError(exp)
+        return {**{x: True for x in GATES}, g: False}, g in MANDATORY_ON
+    raise ValueError(f"unknown experiment {exp}")
+
+
+DESCRIPTIONS = {"E00": "single-agent RAG, same retrieval and backend policy, no tools", "E01": "multi-agent, mandatory auth only",
+                "E02": "E01 + G01 semantic checks", "E03": "multi-agent + deterministic mechanisms (no G01)",
+                "E04": "all nine controls, full semantic checking", "E05": "adaptive routing (pending, M7)",
+                "E06-Gxx": "leave-one-gate-out", "E07": "one vs two guard models (pending, M7)", "E08": "scale/concurrency (pending, M8)"}
+
+
+def guard_mode_for(exp: str) -> str:
+    """E02 uses Prompt Guard only (escalating to the verifier only for over-long inputs); E04/E06 use both guard models."""
+    return "prompt_guard" if exp == "E02" else "both"

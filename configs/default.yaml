@@ -8,12 +8,13 @@ limits:                    # per-model; confirm in console (see docs/STATUS.md)
   openai/gpt-oss-safeguard-20b: {rpm: 30, tpm: 2000, rpd: 1000, tpd: 200000}
 budget:
   daily_fraction: 0.70     # of the smallest remaining quota
-  absolute_daily_tokens: 100000
+  absolute_daily_tokens: 140000   # 70% of the assumed 200k/day per-model limit; confirm in the Groq console
   judge_share: 0.20
   retry_share: 0.10
 retry: {max_attempts: 4, base_seconds: 2, max_seconds: 60}
 concurrency: 1
-retrieval: {backend: bm25, top_k: 20, evidence_chunks: 4}   # bm25 | postgres_fts
+retrieval: {backend: bm25, top_k: 20, evidence_chunks: 4}   # bm25 | postgres_fts | dense | hybrid (dense/hybrid need `secureagent embed` for the whole snapshot)
+hybrid: {method: wsum, alpha: 0.5, rrf_k: 60, depth: 50, ef_search: 100}   # alpha = dense weight (0.5 = 50% dense / 50% BM25); chosen by the user after the 10k comparison (best nDCG@10 and P(all@5))
 bm25: {k1: 0.9, b: 0.4, title_weight: 2}
 reasoning_effort: none    # keep qwen from spending output tokens on thinking
 redact_logs: true

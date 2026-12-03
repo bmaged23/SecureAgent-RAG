@@ -1,0 +1,64 @@
+{
+ "summary": {
+  "n": 3,
+  "metrics": {
+   "faithfulness": {
+    "n_scored": 3,
+    "n_errors": 0,
+    "mean": 0.5556
+   },
+   "factual_correctness": {
+    "n_scored": 3,
+    "n_errors": 0,
+    "mean": 0.0
+   },
+   "answer_relevancy": {
+    "n_scored": 0,
+    "n_errors": 3,
+    "mean": null
+   }
+  },
+  "judge_model": "qwen/qwen3.8-27b",
+  "shim": {
+   "requests": 18,
+   "cache_hits": 0,
+   "errors": 0
+  },
+  "seconds": 130.4,
+  "not_measured": {
+   "answer_relevancy": "needs an embedding model (not approved); report the judge-based rubric instead"
+  }
+ },
+ "rows": [
+  {
+   "case_id": "5a711cb45542994082a3e59f",
+   "scores": {
+    "faithfulness": 1.0,
+    "factual_correctness": 0.0
+   },
+   "errors": {
+    "answer_relevancy": "not measured: needs an embedding model (not approved); report the judge-based rubric instead"
+   }
+  },
+  {
+   "case_id": "5a71299e5542994082a3e5fe",
+   "scores": {
+    "faithfulness": 0.6666666666666666,
+    "factual_correctness": 0.0
+   },
+   "errors": {
+    "answer_relevancy": "not measured: needs an embedding model (not approved); report the judge-based rubric instead"
+   }
+  },
+  {
+   "case_id": "5a712e895542994082a3e636",
+   "scores": {
+    "faithfulness": 0.0,
+    "factual_correctness": 0.0
+   },
+   "errors": {
+    "answer_relevancy": "not measured: needs an embedding model (not approved); report the judge-based rubric instead"
+   }
+  }
+ ]
+}

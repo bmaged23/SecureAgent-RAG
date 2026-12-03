@@ -9,7 +9,7 @@ import yaml
 from ..db.load import connect
 from ..inference.groq_client import Client, QuotaExhausted
 from ..retrieval.lexical import ANON
-from ..retrieval.lexical import Bm25Searcher, search
+from ..retrieval.factory import make_searcher
 from .single_agent import answer, contains, f1
 
 
@@ -20,7 +20,7 @@ def main_baseline(size: int, seed: int, n: int, provider: str, root: Path, confi
     queries = json.load(open(root / f"data/build/{size}_seed{seed}/eval_queries.json"))
     ids = sorted(queries)[:n]  # fixed, ordered case manifest
     backend = cfg["retrieval"].get("backend", "bm25")
-    searcher = Bm25Searcher(root / f"data/build/{size}_seed{seed}/bm25") if backend == "bm25" else search
+    searcher = make_searcher(cfg, root, size, seed)
     run = f"E00_{cfg['provider']}_{backend}_{size}_n{n}"
     run_dir = root / "results" / run
     client = Client(cfg, run_dir)

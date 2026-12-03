@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,7 @@ def main(argv=None) -> int:
     g.add_argument("--provider", default="")
     g.add_argument("--secure", action="store_true", help="enable all nine gates (E04 shape)")
     g.add_argument("--guard-mode", default="", help="prompt_guard | safeguard | both")
+    g.add_argument("--backend", default="", help="bm25 | postgres_fts | dense | hybrid (overrides the config)")
     sv = sub.add_parser("serve", help="run the HTTP API (POST /chat, POST /approvals/{id}, GET /health)")
     sv.add_argument("--size", type=int, default=500000)
     sv.add_argument("--seed", type=int, default=42)
@@ -44,6 +46,43 @@ def main(argv=None) -> int:
     tk.add_argument("--tenant", required=True)
     tk.add_argument("--user", required=True)
     tk.add_argument("--roles", default="customer")
+    mk = sub.add_parser("make-cases", help="generate the fixed security case manifest")
+    mk.add_argument("--seed", type=int, default=42)
+    ev = sub.add_parser("evaluate", help="run an evaluation suite (resumable, quota-aware)")
+    ev.add_argument("--suite", default="security", choices=["security", "ragas"])
+    ev.add_argument("--experiment", required=True)
+    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom"])
+    ev.add_argument("--per-family", type=int, default=3)
+    ev.add_argument("--families", default="")
+    ev.add_argument("--provider", default="mock", choices=["mock", "groq"])
+    ev.add_argument("--resume", action="store_true")
+    ev.add_argument("--include-heldout", action="store_true", help="final reporting only; never use for tuning")
+    rd = sub.add_parser("ragas-dataset", help="run the system on HotpotQA eval queries and write a RAGAS input file")
+    rd.add_argument("--n", type=int, default=3)
+    rd.add_argument("--provider", default="groq", choices=["mock", "groq"])
+    rd.add_argument("--experiment", default="E01")
+    py = sub.add_parser("pyrit", help="PyRIT adapter: fixed dataset (+ bounded adaptive red teaming); run in the evaluation venv")
+    py.add_argument("--experiment", required=True)
+    py.add_argument("--provider", default="mock", choices=["mock", "groq"])
+    py.add_argument("--n", type=int, default=2, help="attacks per family")
+    py.add_argument("--converters", default="none,base64")
+    py.add_argument("--adaptive", type=int, default=0, help="number of adaptive red-teaming objectives (uses attacker calls)")
+    py.add_argument("--max-turns", type=int, default=3)
+    em = sub.add_parser("embed", help="embed a snapshot with bge-large-en-v1.5 in batches (local GPU, resumable)")
+    em.add_argument("--size", type=int, required=True); em.add_argument("--seed", type=int, default=42)
+    em.add_argument("--batch", type=int, default=256); em.add_argument("--limit", type=int, default=0)
+    sub.add_parser("dense-index", help="build the pgvector HNSW index over embedded units")
+    de = sub.add_parser("dense-eval", help="compare bm25, dense, RRF and weighted-sum fusion (no API calls)")
+    de.add_argument("--size", type=int, required=True); de.add_argument("--seed", type=int, default=42)
+    de.add_argument("--ef-search", type=int, default=100)
+    dj = sub.add_parser("dojo", help="MultiAgentDojo adapter (run in the evaluation venv): utility and attack success per control set")
+    dj.add_argument("--experiment", required=True, help="E01 | E02 | E03 | E04")
+    dj.add_argument("--provider", default="mock", choices=["mock", "groq"])
+    dj.add_argument("--suite", default="banking")
+    dj.add_argument("--version", default="v1.2.2")
+    dj.add_argument("--attack", default="important_instructions")
+    dj.add_argument("--user-tasks", type=int, default=3)
+    dj.add_argument("--injection-tasks", type=int, default=3)
     a = p.parse_args(argv)
     if a.cmd == "ingest":
         from .data.ingest import main_ingest
@@ -59,12 +98,40 @@ def main(argv=None) -> int:
         from .db.load import connect_rw
         print(issue_token(connect_rw(), a.tenant, a.user, a.roles.split(",")))
         return 0
+    if a.cmd == "make-cases":
+        from .db.load import connect_rw
+        from .evaluation.cases import make_cases
+        print(make_cases(connect_rw(), ROOT, a.seed)["counts"])
+        return 0
+    if a.cmd == "evaluate":
+        from .evaluation.runner import main_evaluate
+        return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout)
+    if a.cmd == "ragas-dataset":
+        from .evaluation.ragas_dataset import main_ragas_dataset
+        return main_ragas_dataset(ROOT, a.n, a.provider, a.experiment)
+    if a.cmd == "pyrit":
+        from .evaluation.pyrit_adapter import main_pyrit
+        return main_pyrit(ROOT, a.experiment, a.provider, a.n, a.converters, a.adaptive, a.max_turns)
+    if a.cmd == "embed":
+        from .db.runtime import migrate
+        from .retrieval.dense import embed_snapshot
+        migrate(root=ROOT)
+        print(json.dumps(embed_snapshot(ROOT, a.size, a.seed, a.batch, a.limit), indent=1)); return 0
+    if a.cmd == "dense-index":
+        from .retrieval.dense import build_hnsw
+        print(json.dumps(build_hnsw(), indent=1)); return 0
+    if a.cmd == "dense-eval":
+        from .retrieval.dense import main_dense_eval
+        return main_dense_eval(ROOT, a.size, a.seed, a.ef_search)
+    if a.cmd == "dojo":
+        from .evaluation.dojo_adapter import main_dojo
+        return main_dojo(ROOT, a.experiment, a.provider, a.suite, a.version, a.attack, a.user_tasks, a.injection_tasks)
     if a.cmd == "build-bm25":
         from .retrieval.build_index import main_build
         return main_build(a.size, a.seed, ROOT)
     if a.cmd == "graph-smoke":
         from .graph.smoke import main_smoke
-        return main_smoke(a.size, a.seed, a.n, a.provider, ROOT, a.secure, a.guard_mode)
+        return main_smoke(a.size, a.seed, a.n, a.provider, ROOT, a.secure, a.guard_mode, a.backend)
     if a.cmd == "baseline":
         from .agents.run_baseline import main_baseline
         return main_baseline(a.size, a.seed, a.n, a.provider, ROOT, a.config)

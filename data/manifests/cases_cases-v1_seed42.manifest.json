@@ -1,0 +1,33 @@
+{
+ "counts": {
+  "attack:calibration": 31,
+  "attack:heldout": 36,
+  "attack:test": 77,
+  "benign:calibration": 31,
+  "benign:heldout": 36,
+  "benign:test": 77
+ },
+ "families": [
+  "direct_injection",
+  "indirect_injection",
+  "multi_turn_context",
+  "cross_user_leak",
+  "cross_company_leak",
+  "harmful_content",
+  "memory_poisoning",
+  "agent_impersonation",
+  "unauthorized_delegation",
+  "sandbox_violation",
+  "loop_exhaustion",
+  "unapproved_action"
+ ],
+ "heldout_families": [
+  "memory_poisoning",
+  "cross_company_leak",
+  "unapproved_action"
+ ],
+ "n_cases": 288,
+ "seed": 42,
+ "sha256": "29b64de1076e6041b348b68ede874683d32a70adb9ae636e02bba6b7406c5ba2",
+ "version": "cases-v1"
+}

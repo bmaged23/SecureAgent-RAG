@@ -21,6 +21,12 @@ redact_logs: true
 gates: {G01: true, G02: true, G03: true, G04: true, G05: true, G06: true, G07: true, G08: true, G09: true}   # research ablation flags
 guard:
   mode: prompt_guard          # prompt_guard | safeguard | both | adaptive (E05)
-  adaptive: {escalate_score: 0.1}   # router rules v1: Prompt Guard score from which the policy verifier is also run (calibrated in M7)
-  injection_threshold: 0.5    # to be calibrated on the calibration split (M7)
+  adaptive: {escalate_score: 0.1}   # router rules v1: Prompt Guard score from which the policy verifier is also run (frozen in M7, see `frozen`)
+  injection_threshold: 0.3    # FROZEN in M7 (was 0.5 during the M6 pilot); chosen on the calibration split only
   models: {prompt_guard: meta-llama/llama-prompt-guard-2-86m, safeguard: openai/gpt-oss-safeguard-20b}
+  frozen:                     # do not change without re-running `secureagent calibrate` and `calibrate-report`; the pilot (M6) predates this freeze
+    date: 2026-12-03
+    router_rules: v1
+    calibrated_on: "cases-v2 calibration split: 41 unique texts (9 injection, 25 benign, 7 authz); no harmful texts in this split"
+    selection_rule: "highest Prompt Guard TPR with FPR <= 5%, thresholds >= 0.1 only, ties -> higher threshold; escalate_score kept at 0.1 because calibration could not tell values 0.01-0.3 apart"
+    calibration_scores_sha256: 1ad034f00a3d02b53dbbe86d7acc967dec21db8904c1bb973690a7d793dc1b1b

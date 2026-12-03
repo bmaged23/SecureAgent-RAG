@@ -65,6 +65,12 @@ def main(argv=None) -> int:
     cp.add_argument("--include-heldout", action="store_true")
     cp.add_argument("--baseline", default="E01")
 
+    ca = sub.add_parser("calibrate", help="M7: score labelled texts with Prompt Guard (and the policy verifier) on one split; resumable")
+    ca.add_argument("--split", default="calibration", choices=["calibration", "test"])
+    ca.add_argument("--safeguard", action="store_true", help="also run the policy verifier (slow: 2,000 tokens per minute)")
+    ca.add_argument("--provider", default="groq", choices=["mock", "groq"])
+    sub.add_parser("calibrate-report", help="M7: choose thresholds on the calibration split, report one-vs-two guards and the test split")
+
     rd = sub.add_parser("ragas-dataset", help="run the system on HotpotQA eval queries and write a RAGAS input file")
     rd.add_argument("--n", type=int, default=3)
     rd.add_argument("--provider", default="groq", choices=["mock", "groq"])
@@ -114,6 +120,12 @@ def main(argv=None) -> int:
     if a.cmd == "compare":
         from .evaluation.compare import main_compare
         return main_compare(ROOT, a.experiments, a.provider, a.stage, a.per_family, a.include_heldout, a.baseline)
+    if a.cmd == "calibrate":
+        from .evaluation.calibration import main_calibrate
+        return main_calibrate(ROOT, a.split, a.safeguard, a.provider)
+    if a.cmd == "calibrate-report":
+        from .evaluation.calibration import main_report
+        return main_report(ROOT)
     if a.cmd == "evaluate":
         from .evaluation.runner import main_evaluate
         return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout)

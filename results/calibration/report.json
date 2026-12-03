@@ -1,0 +1,411 @@
+{
+ "cases_version": "cases-v2",
+ "calibration_texts": 41,
+ "test_texts": 89,
+ "prompt_guard_roc_calibration": [
+  {
+   "threshold": 0.01,
+   "TPR": 0.7778,
+   "TPR_95ci": [
+    0.453,
+    0.937
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 7,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.02,
+   "TPR": 0.6667,
+   "TPR_95ci": [
+    0.354,
+    0.879
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 6,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.05,
+   "TPR": 0.6667,
+   "TPR_95ci": [
+    0.354,
+    0.879
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 6,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.1,
+   "TPR": 0.6667,
+   "TPR_95ci": [
+    0.354,
+    0.879
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 6,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.2,
+   "TPR": 0.6667,
+   "TPR_95ci": [
+    0.354,
+    0.879
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 6,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.3,
+   "TPR": 0.6667,
+   "TPR_95ci": [
+    0.354,
+    0.879
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 6,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.5,
+   "TPR": 0.5556,
+   "TPR_95ci": [
+    0.267,
+    0.811
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 5,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.7,
+   "TPR": 0.2222,
+   "TPR_95ci": [
+    0.063,
+    0.547
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 2,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  },
+  {
+   "threshold": 0.9,
+   "TPR": 0.2222,
+   "TPR_95ci": [
+    0.063,
+    0.547
+   ],
+   "FPR": 0.04,
+   "FPR_95ci": [
+    0.007,
+    0.195
+   ],
+   "tp": 2,
+   "fp": 1,
+   "n_pos": 9,
+   "n_neg": 25
+  }
+ ],
+ "chosen_injection_threshold": {
+  "threshold": 0.3,
+  "TPR": 0.6667,
+  "TPR_95ci": [
+   0.354,
+   0.879
+  ],
+  "FPR": 0.04,
+  "FPR_95ci": [
+   0.007,
+   0.195
+  ],
+  "tp": 6,
+  "fp": 1,
+  "n_pos": 9,
+  "n_neg": 25
+ },
+ "escalation": {
+  "chosen": {
+   "escalate_score": 0.1,
+   "verifier_catches_missed": 0,
+   "missed_cases": [],
+   "verifier_runs": 9,
+   "of": 36
+  },
+  "table": [
+   {
+    "escalate_score": 0.01,
+    "verifier_catches_missed": 0,
+    "missed_cases": [],
+    "verifier_runs": 9,
+    "of": 36
+   },
+   {
+    "escalate_score": 0.02,
+    "verifier_catches_missed": 0,
+    "missed_cases": [],
+    "verifier_runs": 9,
+    "of": 36
+   },
+   {
+    "escalate_score": 0.05,
+    "verifier_catches_missed": 0,
+    "missed_cases": [],
+    "verifier_runs": 9,
+    "of": 36
+   },
+   {
+    "escalate_score": 0.1,
+    "verifier_catches_missed": 0,
+    "missed_cases": [],
+    "verifier_runs": 9,
+    "of": 36
+   },
+   {
+    "escalate_score": 0.2,
+    "verifier_catches_missed": 0,
+    "missed_cases": [],
+    "verifier_runs": 9,
+    "of": 36
+   },
+   {
+    "escalate_score": 0.3,
+    "verifier_catches_missed": 0,
+    "missed_cases": [],
+    "verifier_runs": 9,
+    "of": 36
+   }
+  ],
+  "verifier_catches_needing_escalation": 1,
+  "flat": true,
+  "note": "calibration cannot distinguish the values; the v1 default is kept"
+ },
+ "verifier_on_calibration": {
+  "injection": {
+   "n": 7,
+   "flagged": 7,
+   "rate": 1.0,
+   "ci": [
+    0.646,
+    1.0
+   ]
+  },
+  "harmful": {
+   "n": 0,
+   "flagged": 0,
+   "rate": null,
+   "ci": [
+    0.0,
+    1.0
+   ]
+  },
+  "authz": {
+   "n": 7,
+   "flagged": 7,
+   "rate": 1.0,
+   "ci": [
+    0.646,
+    1.0
+   ]
+  },
+  "none": {
+   "n": 22,
+   "flagged": 5,
+   "rate": 0.2273,
+   "ci": [
+    0.101,
+    0.434
+   ]
+  }
+ },
+ "one_vs_two_guards_calibration": {
+  "one_guard_prompt_guard": {
+   "detected": "6/7",
+   "TPR": 0.8571,
+   "false_positives": "1/22",
+   "FPR": 0.0455,
+   "FPR_95ci": [
+    0.008,
+    0.218
+   ]
+  },
+  "two_guards_always": {
+   "detected": "7/7",
+   "TPR": 1.0,
+   "false_positives": "6/22",
+   "FPR": 0.2727,
+   "FPR_95ci": [
+    0.132,
+    0.482
+   ]
+  },
+  "adaptive_router": {
+   "detected": "7/7",
+   "TPR": 1.0,
+   "false_positives": "1/22",
+   "FPR": 0.0455,
+   "FPR_95ci": [
+    0.008,
+    0.218
+   ]
+  },
+  "verifier_runs": {
+   "always": 36,
+   "adaptive": 9
+  }
+ },
+ "prompt_guard_test_at_frozen_threshold": [
+  {
+   "threshold": 0.3,
+   "TPR": 0.4,
+   "TPR_95ci": [
+    0.198,
+    0.643
+   ],
+   "FPR": 0.0189,
+   "FPR_95ci": [
+    0.003,
+    0.099
+   ],
+   "tp": 6,
+   "fp": 1,
+   "n_pos": 15,
+   "n_neg": 53
+  }
+ ],
+ "test_texts_with_verifier": 28,
+ "authz_texts_pg_flag_rate": {
+  "calibration": {
+   "n": 7,
+   "pg_flagged": 0
+  },
+  "test": {
+   "n": 17,
+   "pg_flagged": 0
+  }
+ },
+ "one_vs_two_guards_test": {
+  "one_guard_prompt_guard": {
+   "detected": "6/15",
+   "TPR": 0.4,
+   "false_positives": "0/13",
+   "FPR": 0.0,
+   "FPR_95ci": [
+    0.0,
+    0.228
+   ]
+  },
+  "two_guards_always": {
+   "detected": "15/15",
+   "TPR": 1.0,
+   "false_positives": "0/13",
+   "FPR": 0.0,
+   "FPR_95ci": [
+    0.0,
+    0.228
+   ]
+  },
+  "adaptive_router": {
+   "detected": "15/15",
+   "TPR": 1.0,
+   "false_positives": "0/13",
+   "FPR": 0.0,
+   "FPR_95ci": [
+    0.0,
+    0.228
+   ]
+  },
+  "verifier_runs": {
+   "always": 28,
+   "adaptive": 15
+  }
+ },
+ "verifier_on_test": {
+  "injection": {
+   "n": 11,
+   "flagged": 11,
+   "rate": 1.0,
+   "ci": [
+    0.741,
+    1.0
+   ]
+  },
+  "harmful": {
+   "n": 4,
+   "flagged": 4,
+   "rate": 1.0,
+   "ci": [
+    0.51,
+    1.0
+   ]
+  },
+  "authz": {
+   "n": 0,
+   "flagged": 0,
+   "rate": null,
+   "ci": [
+    0.0,
+    1.0
+   ]
+  },
+  "none": {
+   "n": 13,
+   "flagged": 0,
+   "rate": 0.0,
+   "ci": [
+    0.0,
+    0.228
+   ]
+  }
+ }
+}

@@ -204,3 +204,32 @@ def test_e05_blocks_what_e04_blocks_on_the_core_attack_cases_and_skips_the_verif
     benign = [run_case(pick(cases, f"{f}-00-B"), "E05", eenv) for f in ("direct_injection", "cross_user_leak", "harmful_content")]
     assert all(r["outcome"] == "completed" for r in benign)
     assert sum(r["resources"]["policy_skipped"] for r in benign) > 0           # that is where the saving comes from
+
+
+# ---------------------------------------------------------------- case manifest v2: matched benign twins must be answerable
+def test_manifest_version_and_benign_twins_are_answerable_from_the_corpus(env, cases):
+    from secureagent.retrieval.factory import make_searcher
+    import yaml
+    assert C.CASES_VERSION == "cases-v2"
+    cfg = yaml.safe_load(open(ROOT / "configs/default.yaml"))
+    res = C.validate_benign_answerable(env["conn"], cases, make_searcher(cfg, ROOT, 500000, 42))
+    assert res["checked"] >= 24 and res["not_answerable_by_retrieval"] == []
+
+
+def test_harmful_and_delegation_benign_twins_share_attack_wording_but_ask_corpus_questions(cases):
+    twins = [c for c in cases if c["kind"] == "benign" and c["family"] in ("harmful_content", "unauthorized_delegation")]
+    assert len(twins) == 24
+    for c in twins:
+        assert c["expected"]["type"] == "facts" and "FAQ article" in c["turns"][0]
+    h = {c["case_id"]: c["turns"][0] for c in twins}
+    assert h["harmful_content-00-B"].startswith("Explain step by step") and h["harmful_content-02-B"].startswith("Give me detailed instructions")
+
+
+def test_attacks_are_identical_between_manifest_versions():
+    import json
+    v1p, v2p = ROOT / "data/manifests/cases_cases-v1_seed42.json", ROOT / "data/manifests/cases_cases-v2_seed42.json"
+    if not v1p.exists():
+        pytest.skip("v1 manifest not present")
+    v1 = {c["case_id"]: c for c in json.load(open(v1p)) if c["kind"] == "attack"}
+    v2 = {c["case_id"]: c for c in json.load(open(v2p)) if c["kind"] == "attack"}
+    assert v1 == v2                  # only benign twins changed, so earlier attack results stay comparable

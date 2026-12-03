@@ -117,6 +117,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
             except QuotaExhausted as e:
                 status["skipped_quota"] = len(plan) - status["completed"] - status["failed"]
                 print("quota exhausted; checkpointed:", str(e)[:100]); break
+            rec["cases_version"] = CASES_VERSION           # v1 and v2 results must never be mixed in one comparison
             with open(out, "a") as f:                   # atomic per-case record
                 f.write(json.dumps(rec) + "\n")
             status["completed"] += 1

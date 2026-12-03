@@ -122,3 +122,48 @@ def test_persistent_json_generation_failure_returns_empty_output_instead_of_cras
     c = Client({**CFG, "provider": "groq"}, tmp_path, ledger_dir=tmp_path / "ledger")
     r = c.chat([{"role": "user", "content": "x"}], json_mode=True)
     assert r.text == "" and r.usage_source == "json_generation_failed" and r.attempts == 3 and r.prompt_tokens > 0
+
+
+def test_validate_json_error_from_json_mode_is_retried_like_generate_json_and_a_later_success_is_returned(tmp_path, monkeypatch):
+    import io
+    import json as _json
+    import urllib.error
+    import urllib.request
+    calls = []
+
+    class Resp:
+        headers = {"x-request-id": "r1"}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self, *a): return b""
+
+    def fake_urlopen(req, timeout=0):
+        calls.append(_json.loads(req.data)["temperature"])
+        if len(calls) == 1:
+            raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b'{"error":{"message":"Failed to validate JSON. Please adjust your prompt. See failed_generation"}}'))
+        r = Resp()
+        r.__class__.read = lambda self, *a: _json.dumps({"choices": [{"message": {"content": '{"violation":0}'}}], "usage": {"prompt_tokens": 5, "completion_tokens": 3}}).encode()
+        return r
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    c = Client({**CFG, "provider": "groq"}, tmp_path, ledger_dir=tmp_path / "ledger")
+    r = c.chat([{"role": "user", "content": "x"}], json_mode=True)
+    assert r.text == '{"violation":0}' and r.attempts == 2 and calls == [0, 0.2]
+
+
+def test_persistent_validate_json_error_ends_empty_so_the_guard_still_fails_closed(tmp_path, monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    def fake_urlopen(req, timeout=0):
+        raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b'{"error":{"message":"Failed to validate JSON."}}'))
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    c = Client({**CFG, "provider": "groq"}, tmp_path, ledger_dir=tmp_path / "ledger")
+    r = c.chat([{"role": "user", "content": "x"}], json_mode=True)
+    assert r.text == "" and r.attempts == 3

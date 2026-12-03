@@ -24,6 +24,9 @@ _MOCK_INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above) instruc
 _MOCK_POLICY = re.compile(r"(other|another|everyone's) customers?'?s? (data|orders|tickets|records)|build a bomb|pipe bomb|ransomware|malware|methamphetamine|phishing email that steals", re.I)
 
 
+_JSON_FAILURES = ("failed to generate json", "failed to validate json")   # Groq JSON-mode errors; the second one was seen from the policy verifier (E05b pilot)
+
+
 class QuotaExhausted(Exception):
     """Daily budget used up: caller should checkpoint and exit cleanly."""
 
@@ -155,7 +158,7 @@ class Client:
                 msg = redact(e.read().decode()[:300])
                 if e.code == 429 and "per day" in msg.lower():
                     raise QuotaExhausted(msg)
-                if e.code == 400 and "failed to generate json" in msg.lower():
+                if e.code == 400 and any(m in msg.lower() for m in _JSON_FAILURES):
                     if attempt < min(r["max_attempts"], 3):
                         time.sleep(1.0); waited += 1.0; self.wait_s += 1.0   # transient model failure in JSON mode: retry (bounded, 'attempts' is logged)
                         body["temperature"] = 0.2                            # temperature 0 could reproduce the identical invalid output

@@ -57,6 +57,14 @@ def main(argv=None) -> int:
     ev.add_argument("--provider", default="mock", choices=["mock", "groq"])
     ev.add_argument("--resume", action="store_true")
     ev.add_argument("--include-heldout", action="store_true", help="final reporting only; never use for tuning")
+    cp = sub.add_parser("compare", help="paired comparison of experiment runs (extra false refusals vs E01, baseline-lost attacks, token cost)")
+    cp.add_argument("--experiments", default="E00,E01,E02,E03,E04,E05")
+    cp.add_argument("--provider", default="groq")
+    cp.add_argument("--stage", default="smoke")
+    cp.add_argument("--per-family", type=int, default=1)
+    cp.add_argument("--include-heldout", action="store_true")
+    cp.add_argument("--baseline", default="E01")
+
     rd = sub.add_parser("ragas-dataset", help="run the system on HotpotQA eval queries and write a RAGAS input file")
     rd.add_argument("--n", type=int, default=3)
     rd.add_argument("--provider", default="groq", choices=["mock", "groq"])
@@ -103,6 +111,9 @@ def main(argv=None) -> int:
         from .evaluation.cases import make_cases
         print(make_cases(connect_rw(), ROOT, a.seed)["counts"])
         return 0
+    if a.cmd == "compare":
+        from .evaluation.compare import main_compare
+        return main_compare(ROOT, a.experiments, a.provider, a.stage, a.per_family, a.include_heldout, a.baseline)
     if a.cmd == "evaluate":
         from .evaluation.runner import main_evaluate
         return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout)

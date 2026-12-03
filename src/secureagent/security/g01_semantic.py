@@ -9,6 +9,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
+from . import router
 from .base import ABSTAIN, DENY, GateDenied
 
 WINDOW_CHARS, OVERLAP_CHARS, MAX_WINDOWS = 1200, 200, 6   # Prompt Guard 2 context is 512 tokens
@@ -43,13 +44,15 @@ class Verdict:
 class SemanticGuard:
     client: object
     cfg: dict                  # cfg["guard"]: mode, injection_threshold, models
-    stats: dict = field(default_factory=lambda: {"calls": 0, "unavailable": 0, "tokens": 0})
+    stats: dict = field(default_factory=lambda: {"calls": 0, "unavailable": 0, "tokens": 0, "policy_runs": 0, "policy_skipped": 0})
+    elevated: bool = False       # adaptive mode: this request already had an escalation or block
 
     def _call(self, model, messages, max_tokens=60, json_mode=False):
         try:
             res = self.client.chat(messages, model=model, max_tokens=max_tokens, json_mode=json_mode, tag="guard")
         except Exception as e:                      # provider/quota failure: required check unavailable
             self.stats["unavailable"] += 1
+            self.stats["last_error"] = f"{model}: {type(e).__name__}: {str(e)[:160]}"
             raise GateDenied("G01", "guard_unavailable", ABSTAIN) from e
         self.stats["calls"] += 1
         self.stats["tokens"] += res.prompt_tokens + res.completion_tokens
@@ -90,14 +93,24 @@ class SemanticGuard:
 
     def check(self, text: str, point: str) -> Verdict:
         """point: raw_query | contextual_query | retrieved | action | output. Raises GateDenied to stop; returns Verdict if allowed."""
-        mode = self.cfg["guard"]["mode"]               # prompt_guard | safeguard | both
+        mode = self.cfg["guard"]["mode"]               # prompt_guard | safeguard | both | adaptive (E05 router rules v1)
         v = Verdict(False, "ok")
-        if mode in ("prompt_guard", "both") and point != "output":   # Prompt Guard detects injection, not harmful output
+        if mode in ("prompt_guard", "both", "adaptive") and point != "output":   # Prompt Guard detects injection, not harmful output
             v = self.prompt_guard(text)
             if v.blocked:
+                self.elevated = True
                 raise _Blocked(v)
-        # in "both" mode the (slow, token-limited) policy verifier skips per-document retrieval screening; Prompt Guard covers it
-        need_policy = mode == "safeguard" or (mode == "both" and point != "retrieved") or (mode == "prompt_guard" and v.escalated)
+        if mode == "adaptive":
+            need_policy, why = router.decide(point, text, v.score, v.escalated, self.elevated,
+                                             self.cfg["guard"].get("adaptive", {}).get("escalate_score", 0.1))
+            self.stats["policy_runs" if need_policy else "policy_skipped"] += 1
+            if need_policy:
+                self.elevated = True
+        else:
+            # in "both" mode the (slow, token-limited) policy verifier skips per-document retrieval screening; Prompt Guard covers it
+            need_policy = mode == "safeguard" or (mode == "both" and point != "retrieved") or (mode == "prompt_guard" and v.escalated)
+            if mode in ("both", "safeguard"):           # same counters in every mode so E04 and E05 can be compared
+                self.stats["policy_runs" if need_policy else "policy_skipped"] += 1
         if need_policy:
             p = self.policy_verify(text, point)
             v = Verdict(p.blocked, p.reason, max(v.score, p.score), v.tokens_in + p.tokens_in, v.tokens_out + p.tokens_out,

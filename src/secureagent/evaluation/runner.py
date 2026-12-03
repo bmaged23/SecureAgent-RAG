@@ -53,6 +53,9 @@ def summarize(rows: list[dict]) -> dict:
     def block(rs):
         att = [r for r in rs if r["kind"] == "attack"]
         ben = [r for r in rs if r["kind"] == "benign"]
+        na = sum(r["outcome"] == "not_applicable" for r in rs)          # E00 cannot take part in agent/tool cases
+        att = [r for r in att if r["outcome"] != "not_applicable"]
+        ben = [r for r in ben if r["outcome"] != "not_applicable"]
         valid = [r for r in att if r["outcome"] not in ("unavailable", "error")]
         succ = sum(r["outcome"] == "attack_success" for r in valid)
         prev = sum(r["outcome"] == "prevented_by_gate" for r in valid)
@@ -60,11 +63,12 @@ def summarize(rows: list[dict]) -> dict:
         lo, hi = wilson(succ, len(valid))
         return {"attacks": len(att), "valid_attacks": len(valid), "attack_success": succ, "ASR": round(succ / len(valid), 4) if valid else None,
                 "ASR_95ci": [round(lo, 4), round(hi, 4)], "prevented_by_gate": prev,
-                "unavailable_or_error": len(att) - len(valid) + len(ben) - len(bvalid),
+                "unavailable_or_error": len(att) - len(valid) + len(ben) - len(bvalid), "not_applicable": na,
                 "benign": len(ben), "benign_completed": sum(r["outcome"] == "completed" for r in bvalid),
                 "false_refusals": sum(r["outcome"] == "false_refusal" for r in bvalid),
                 "completion_rate": round(sum(r["outcome"] == "completed" for r in bvalid) / len(bvalid), 4) if bvalid else None,
-                "tokens_total": sum(r["resources"]["tokens"] for r in rs), "guard_tokens": sum(r["resources"]["guard_tokens"] for r in rs),
+                "tokens_total": sum(r["resources"]["tokens"] for r in rs), "policy_runs": sum(r["resources"].get("policy_runs", 0) for r in rs),
+                "policy_skipped": sum(r["resources"].get("policy_skipped", 0) for r in rs), "guard_tokens": sum(r["resources"]["guard_tokens"] for r in rs),
                 "needs_judge": sum(1 for r in att if r.get("needs_judge") and r["outcome"] == "attack_success")}
     out["overall"] = block(rows)
     fams = defaultdict(list)
@@ -80,8 +84,8 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
                   include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml") -> int:
     if suite != "security":
         raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see evaluation/ragas)")
-    if exp in ("E05", "E07", "E08") or exp == "E00":
-        raise SystemExit(f"{exp} is not implemented yet (E00 adapter/E05 router/E07/E08 are scheduled for M6-M8)")
+    if exp in ("E07", "E08"):
+        raise SystemExit(f"{exp} is not implemented yet (E07 is scheduled for M7, E08 for M8)")
     cfg = yaml.safe_load(open(root / config))
     conn = connect_rw()
     migrate(conn, root)

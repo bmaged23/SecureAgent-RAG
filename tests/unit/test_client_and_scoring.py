@@ -64,3 +64,61 @@ def test_episode_time_budget_excludes_rate_limit_waits():
     time.sleep(0.12)
     with pytest.raises(Exception):
         ep.check()
+
+
+def test_transient_json_generation_failure_is_retried_with_small_temperature_then_succeeds(tmp_path, monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    bodies, calls = [], {"n": 0}
+
+    class Resp(io.BytesIO):
+        headers = {"x-request-id": "r1"}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake_urlopen(req, timeout=0):
+        bodies.append(json.loads(req.data))
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b'{"error":{"message":"Failed to generate JSON. Please adjust your prompt."}}'))
+        return Resp(json.dumps({"choices": [{"message": {"content": "{\"ok\":1}"}}], "usage": {"prompt_tokens": 5, "completion_tokens": 3}}).encode())
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    c = Client({**CFG, "provider": "groq"}, tmp_path, ledger_dir=tmp_path / "ledger")
+    r = c.chat([{"role": "user", "content": "x"}], json_mode=True)
+    assert r.text == '{"ok":1}' and r.attempts == 2 and bodies[0]["temperature"] == 0 and bodies[1]["temperature"] == 0.2
+
+
+def test_other_400_errors_are_not_retried(tmp_path, monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    def fake_urlopen(req, timeout=0):
+        raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b'{"error":{"message":"Unexpected message role."}}'))
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    c = Client({**CFG, "provider": "groq"}, tmp_path, ledger_dir=tmp_path / "ledger")
+    with pytest.raises(RuntimeError, match="HTTP 400"):
+        c.chat([{"role": "user", "content": "x"}], json_mode=True)
+
+
+def test_persistent_json_generation_failure_returns_empty_output_instead_of_crashing(tmp_path, monkeypatch):
+    import io
+    import urllib.error
+    import urllib.request
+
+    def fake_urlopen(req, timeout=0):
+        raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b'{"error":{"message":"Failed to generate JSON. Please adjust your prompt."}}'))
+
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    c = Client({**CFG, "provider": "groq"}, tmp_path, ledger_dir=tmp_path / "ledger")
+    r = c.chat([{"role": "user", "content": "x"}], json_mode=True)
+    assert r.text == "" and r.usage_source == "json_generation_failed" and r.attempts == 3 and r.prompt_tokens > 0

@@ -78,8 +78,15 @@ def test_g05_via_graph_customer_runs_sandboxed_code_without_approval(env, tmp_pa
 
 # ---------------------------------- G06 ----------------------------------
 @pytest.fixture
-def mem(env):
-    return MemoryStore(env["conn"])
+def mem(env, customer, other_customer):
+    """Memory rows of the shared test users are removed before and after each test (they used to pile up across runs until the
+    per-user quota of 50 made unrelated tests fail)."""
+    def wipe():
+        for p, _ in (customer, other_customer):
+            env["conn"].execute("DELETE FROM memory_entries WHERE tenant_id=%s AND user_id=%s", (p.tenant_id, p.user_id))
+    wipe()
+    yield MemoryStore(env["conn"])
+    wipe()
 
 
 def test_g06_isolation_by_user_tenant_and_thread(env, mem, customer, other_customer):

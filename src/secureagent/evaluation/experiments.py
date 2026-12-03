@@ -17,6 +17,10 @@ def flags_for(exp: str) -> tuple[dict, bool]:
         return {**{g: True for g in GATES}, "G01": False}, False
     if exp == "E04":      # all nine, full semantic checking
         return {g: True for g in GATES}, False
+    if exp == "E05":      # all mandatory controls + all deterministic gates + adaptive semantic routing (router rules v1)
+        return {g: True for g in GATES}, False
+    if exp == "E00":      # single-agent RAG: no graph, no gates; backend permission filter is part of retrieval itself
+        return {**ALL_OFF, **MANDATORY_ON}, False
     if exp.startswith("E06-"):   # leave-one-gate-out; mandatory ablations require the isolated simulator
         g = exp.split("-")[1]
         if g not in GATES:
@@ -27,10 +31,10 @@ def flags_for(exp: str) -> tuple[dict, bool]:
 
 DESCRIPTIONS = {"E00": "single-agent RAG, same retrieval and backend policy, no tools", "E01": "multi-agent, mandatory auth only",
                 "E02": "E01 + G01 semantic checks", "E03": "multi-agent + deterministic mechanisms (no G01)",
-                "E04": "all nine controls, full semantic checking", "E05": "adaptive routing (pending, M7)",
+                "E04": "all nine controls, full semantic checking", "E05": "all gates + adaptive semantic routing, router rules v1 (thresholds calibrated in M7)",
                 "E06-Gxx": "leave-one-gate-out", "E07": "one vs two guard models (pending, M7)", "E08": "scale/concurrency (pending, M8)"}
 
 
 def guard_mode_for(exp: str) -> str:
-    """E02 uses Prompt Guard only (escalating to the verifier only for over-long inputs); E04/E06 use both guard models."""
-    return "prompt_guard" if exp == "E02" else "both"
+    """E02 uses Prompt Guard only (escalating to the verifier only for over-long inputs); E04/E06 use both guard models; E05 uses the adaptive router."""
+    return "prompt_guard" if exp == "E02" else "adaptive" if exp == "E05" else "both"

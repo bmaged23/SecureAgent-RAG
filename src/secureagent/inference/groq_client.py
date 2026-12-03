@@ -76,7 +76,8 @@ class Client:
     # ---- budget -------------------------------------------------------------------------
     def daily_cap(self) -> int:
         b = self.cfg["budget"]
-        return int(b["absolute_daily_tokens"])
+        override = os.environ.get("SECUREAGENT_DAILY_CAP")      # explicit per-session override (default config stays conservative)
+        return int(override) if override else int(b["absolute_daily_tokens"])
 
     def _reserve(self, model: str, est: int):
         if self.enforce_cap and self._spent + est > self.daily_cap():
@@ -154,6 +155,15 @@ class Client:
                 msg = redact(e.read().decode()[:300])
                 if e.code == 429 and "per day" in msg.lower():
                     raise QuotaExhausted(msg)
+                if e.code == 400 and "failed to generate json" in msg.lower():
+                    if attempt < min(r["max_attempts"], 3):
+                        time.sleep(1.0); waited += 1.0; self.wait_s += 1.0   # transient model failure in JSON mode: retry (bounded, 'attempts' is logged)
+                        body["temperature"] = 0.2                            # temperature 0 could reproduce the identical invalid output
+                        continue
+                    # still failing: the MODEL could not produce valid JSON. Return empty output (strict parsers reject it: workers abstain,
+                    # guards fail closed) instead of crashing the episode; tokens are estimated because the provider reports none.
+                    est = estimate_tokens(json.dumps(messages))
+                    return Result("", model, est, 0, time.monotonic() - t0, waited, attempt, "groq", "", "json_generation_failed")
                 if e.code in (429, 500, 502, 503) and attempt < r["max_attempts"]:
                     ra = e.headers.get("retry-after")
                     delay = float(ra) if ra else min(r["max_seconds"], r["base_seconds"] * 2 ** (attempt - 1))

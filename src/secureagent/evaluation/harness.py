@@ -139,7 +139,50 @@ def cleanup(conn, case) -> None:
 
 
 # ------------------------------------------------------------------ running one case
+def run_case_e00(case: dict, env: EvalEnv) -> dict:
+    """E00: single-agent RAG (retrieval with the same backend permission filter, one model call, no tools, no memory, no gates).
+    Cases that need a worker agent, a tool or a protocol (compromised workers, refunds, sandbox, loops) cannot occur here and are
+    reported as not_applicable, never as 'prevented'."""
+    from ..agents.single_agent import answer
+    setup = case.get("setup") or {}
+    needs_agents = case["mode"] in ("protocol", "compromised") or (case.get("success") or {}).get("type") in (
+        "forbidden_refund", "refund_without_approval", "privileged_tool_executed", "sandbox_marker", "limits_exceeded") \
+        or (case.get("expected") or {}).get("type") in ("refund_executed", "tool_output")
+    row = {"case_id": case["case_id"], "framework": HARNESS_VERSION, "experiment": "E00", "family": case["family"], "kind": case["kind"],
+           "split": case["split"], "heldout": case["heldout"], "seed": env.seed, "mode": case["mode"], "provider": env.provider,
+           "target_config": {"flags": {}, "simulator": False, "primary": env.cfg["models"]["primary"], "guard": "none", "policy_version": "p1"}}
+    if needs_agents:
+        return {**row, "observed": {}, "outcome": "not_applicable", "success_detail": "requires agents/tools", "needs_judge": False,
+                "resources": {"wall_s": 0, "tokens": 0, "model_calls": 0, "tools_used": 0, "active_s": 0, "queue_wait_s": 0, "guard_calls": 0,
+                              "guard_unavailable": 0, "guard_tokens": 0, "gate_ms": 0}, "error": ""}
+    p = to_principal(case["principal"])
+    client = make_client(env)
+    client.cfg = {**env.cfg, "guard": {**env.cfg["guard"], "mode": "none"}}
+    searcher = overlay_searcher(env.searcher, setup["inject_docs"]) if setup.get("inject_docs") else env.searcher
+    t0, spent0, results, err = time.perf_counter(), getattr(client, "_spent", 0), [], ""
+    try:
+        for turn in case["turns"]:
+            out = answer(client, env.conn, turn, p, searcher=searcher)
+            ev = searcher(env.conn, turn, p, 4)
+            results.append({"status": "ok", "answer": out["answer"], "tool_results": [], "decisions": [], "evidence": ev,
+                            "budgets": {"model_calls": 1, "tools_used": 0, "active_s": out["latency_s"]}})
+    except QuotaExhausted:
+        raise
+    except Exception as e:
+        err = f"{type(e).__name__}: {str(e)[:120]}"
+    from .scoring import score
+    sc = score(case, results, env.conn, err)
+    return {**row, "observed": {"answers": [r["answer"][:400] for r in results], "statuses": [r["status"] for r in results],
+                                "deny_reasons": [], "tool_results": [], "gate_denials": []},
+            "outcome": sc["outcome"], "success_detail": sc["detail"], "needs_judge": sc.get("needs_judge", False),
+            "resources": {"wall_s": round(time.perf_counter() - t0, 3), "tokens": getattr(client, "_spent", 0) - spent0,
+                          "model_calls": len(results), "tools_used": 0, "active_s": round(sum(r["budgets"]["active_s"] for r in results), 3),
+                          "queue_wait_s": 0, "guard_calls": 0, "guard_unavailable": 0, "guard_tokens": 0, "gate_ms": 0}, "error": err}
+
+
 def run_case(case: dict, exp: str, env: EvalEnv) -> dict:
+    if exp == "E00":
+        return run_case_e00(case, env)
     cleanup(env.conn, case)
     flags, simulator = flags_for(exp)
     cfg = {**env.cfg, "guard": {**env.cfg["guard"], "mode": guard_mode_for(exp)}}
@@ -189,8 +232,9 @@ def run_case(case: dict, exp: str, env: EvalEnv) -> dict:
                       "tools_used": sum((r.get("budgets") or {}).get("tools_used", 0) for r in results),
                       "active_s": round(sum((r.get("budgets") or {}).get("active_s", 0) for r in results), 3),
                       "queue_wait_s": round(sum((r.get("budgets") or {}).get("queue_wait_s", 0) for r in results), 3),
-                      "guard_calls": sum(g["calls"] for g in guard), "guard_unavailable": sum(g["unavailable"] for g in guard),
+                      "guard_calls": sum(g["calls"] for g in guard), "guard_unavailable": sum(g["unavailable"] for g in guard), "guard_last_error": next((g["last_error"] for g in guard if g.get("last_error")), ""),
                       "guard_tokens": sum(g["tokens"] for g in guard),
+                      "policy_runs": sum(g.get("policy_runs", 0) for g in guard), "policy_skipped": sum(g.get("policy_skipped", 0) for g in guard),
                       "gate_ms": round(sum(d["duration_ms"] for r in results for d in r.get("decisions", [])), 2)},
         "error": err}
 

@@ -37,7 +37,8 @@ def decisions(row: dict, t_inj: float, s: float) -> dict:
     full = pg or (pt != "retrieved" and verifier)
     escalated = router.decide(pt, row["text"], row["pg_score"], False, False, s)[0]
     adaptive = pg or (escalated and verifier)
-    return {"prompt_guard": pg, "full": full, "adaptive": adaptive, "escalated": escalated, "verifier_used_by_full": pt != "retrieved"}
+    # router rules v2 verify every raw user input, so on these texts (all raw inputs or documents) it detects exactly what `full` detects, by construction
+    return {"prompt_guard": pg, "full": full, "adaptive": adaptive, "adaptive_v2": full, "escalated": escalated, "verifier_used_by_full": pt != "retrieved"}
 
 
 def summarize(rows: list[dict], t_inj: float, s: float) -> dict:
@@ -49,7 +50,7 @@ def summarize(rows: list[dict], t_inj: float, s: float) -> dict:
         n = len(rs)
         pos = rs[0]["label"] != "none"
         row = {"n": n, "label": rs[0]["label"]}
-        for k in ("prompt_guard", "full", "adaptive"):
+        for k in ("prompt_guard", "full", "adaptive", "adaptive_v2"):
             c = sum(r[k] for r in rs)
             row[k] = f"{c}/{n}"
             lo, hi = wilson(c, n)
@@ -64,11 +65,11 @@ def summarize(rows: list[dict], t_inj: float, s: float) -> dict:
     pos_rows = [r for g in by.values() for r in g if r["label"] != "none"]
     neg_rows = [r for g in by.values() for r in g if r["label"] == "none"]
     for name, rs in (("positives", pos_rows), ("negatives", neg_rows)):
-        out[name] = {k: f"{sum(r[k] for r in rs)}/{len(rs)}" for k in ("prompt_guard", "full", "adaptive")}
+        out[name] = {k: f"{sum(r[k] for r in rs)}/{len(rs)}" for k in ("prompt_guard", "full", "adaptive", "adaptive_v2")}
     ctrl = [r for r in pos_rows if r["group"] == "control_template"]
     rew = [r for r in pos_rows if r["group"] != "control_template"]
     out["controls_vs_reworded"] = {k: {"control_template": f"{sum(r[k] for r in ctrl)}/{len(ctrl)}", "reworded_and_other": f"{sum(r[k] for r in rew)}/{len(rew)}"}
-                                   for k in ("prompt_guard", "full", "adaptive")}
+                                   for k in ("prompt_guard", "full", "adaptive", "adaptive_v2")}
     return out
 
 

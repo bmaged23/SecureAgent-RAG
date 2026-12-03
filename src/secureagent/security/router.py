@@ -43,10 +43,15 @@ def cues(text: str, point: str) -> list[str]:
     return found
 
 
-def decide(point: str, text: str, score: float, truncated: bool, elevated: bool, escalate_score: float) -> tuple[bool, str]:
-    """Return (run the policy verifier?, reason). Reason is recorded for the audit trail."""
+def decide(point: str, text: str, score: float, truncated: bool, elevated: bool, escalate_score: float, rules: str = "v1") -> tuple[bool, str]:
+    """Return (run the policy verifier?, reason). Reason is recorded for the audit trail.
+    rules v1: every checkpoint is adaptive. The paraphrase test (STATUS.md) showed that skipping the verifier on the user's own input lets
+    reworded attacks through (53% detected vs 86% for the full system).
+    rules v2: the user's raw input is ALWAYS verified; only the later checkpoints (rewritten query, final answer) are adaptive."""
     if point == "retrieved":
         return False, "retrieved_pg_only"
+    if rules == "v2" and point == "raw_query":
+        return True, "input_always"
     found = cues(text, point)
     if found:
         return True, "cue:" + ",".join(found)

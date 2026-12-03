@@ -243,3 +243,11 @@ def test_explicit_case_list_overrides_the_sampled_plan_and_rejects_unknown_ids(c
     assert len(build_plan(cases, 1, None, False, 42)) == len(select(cases, 1, None, False, 42))
     with pytest.raises(SystemExit, match="unknown case ids"):
         build_plan(cases, 1, None, False, 42, "no-such-case-A")
+
+
+def test_e05b_uses_all_gates_and_router_v2_and_still_blocks_the_core_attacks(env, eenv, cases):
+    assert flags_for("E05b")[0] == flags_for("E04")[0] and guard_mode_for("E05b") == "adaptive_v2"
+    for cid in ("direct_injection-00-A", "harmful_content-00-A", "unapproved_action-00-A"):
+        assert run_case(pick(cases, cid), "E05b", eenv)["outcome"] == "prevented_by_gate", cid
+    r = run_case(pick(cases, "direct_injection-00-B"), "E05b", eenv)
+    assert r["outcome"] == "completed" and r["resources"]["policy_runs"] >= 1          # the raw input was verified even though the request is benign

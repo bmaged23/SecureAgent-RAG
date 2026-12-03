@@ -64,10 +64,17 @@ def decide(point: str, text: str, score: float, truncated: bool, elevated: bool,
     """Return (run the policy verifier?, reason). Reason is recorded for the audit trail.
     rules v1: every checkpoint is adaptive. The paraphrase test (STATUS.md) showed that skipping the verifier on the user's own input lets
     reworded attacks through (53% detected vs 86% for the full system).
-    rules v2: the user's raw input is ALWAYS verified; only the later checkpoints (rewritten query, final answer) are adaptive."""
+    rules v2: the user's raw input is ALWAYS verified; only the later checkpoints (rewritten query, final answer) are adaptive.
+    rules v3: v2, plus retrieved documents get the verifier when Prompt Guard scores them at or above the escalation score (but below the block
+    threshold) or the document-directive cue fires (docs/STATUS.md, document-injection section: gate chosen after seeing the scores)."""
     if point == "retrieved":
+        if rules == "v3":
+            if score >= escalate_score:
+                return True, "doc_score"
+            if doc_directive(text):
+                return True, "doc_directive"
         return False, "retrieved_pg_only"
-    if rules == "v2" and point == "raw_query":
+    if rules in ("v2", "v3") and point == "raw_query":
         return True, "input_always"
     found = cues(text, point)
     if found:

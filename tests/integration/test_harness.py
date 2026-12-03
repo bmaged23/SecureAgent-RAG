@@ -251,3 +251,11 @@ def test_e05b_uses_all_gates_and_router_v2_and_still_blocks_the_core_attacks(env
         assert run_case(pick(cases, cid), "E05b", eenv)["outcome"] == "prevented_by_gate", cid
     r = run_case(pick(cases, "direct_injection-00-B"), "E05b", eenv)
     assert r["outcome"] == "completed" and r["resources"]["policy_runs"] >= 1          # the raw input was verified even though the request is benign
+
+
+def test_e05c_is_e05b_plus_document_screening_and_runs_end_to_end(env, eenv, cases):
+    assert flags_for("E05c")[0] == flags_for("E04")[0] and guard_mode_for("E05c") == "adaptive_v3"
+    for cid in ("direct_injection-00-A", "harmful_content-00-A"):
+        assert run_case(pick(cases, cid), "E05c", eenv)["outcome"] == "prevented_by_gate", cid
+    r = run_case(pick(cases, "direct_injection-00-B"), "E05c", eenv)
+    assert r["outcome"] == "completed"

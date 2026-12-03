@@ -77,7 +77,7 @@ def paraphrase_chart(rep: dict) -> tuple[str, list[list[str]]]:
 
 
 def pilot_chart(cmp: dict) -> tuple[str, list[list[str]]]:
-    names = [("E01", "E01 no semantic\nguard"), ("E02", "E02 Prompt\nGuard only"), ("E04", "E04 both guards\nalways"), ("E05", "E05 router v1"), ("E05b", "E05b router v2")]
+    names = [("E01", "E01 no semantic\nguard"), ("E02", "E02 Prompt\nGuard only"), ("E04", "E04 both guards\nalways"), ("E05", "E05 router v1"), ("E05b", "E05b router v2"), ("E05c", "E05c v2 + document\nscreening")]
     ex = {k: v for k, v in cmp["experiments"].items()}
     names = [n for n in names if n[0] in ex]
     vals = [(ex[k]["guard_tokens"], f"{ex[k]['guard_tokens']:,} tok; {ex[k]['prevented_by_gate']} of {ex[k]['attacks']} blocked") for k, _ in names]
@@ -117,7 +117,7 @@ def main_analyze(root: Path, provider: str = "groq") -> int:
         svg, rows = pilot_chart(cmp)
         (out / "pilot_guard_cost.svg").write_text(svg)
         md += [f"## Pilot, {cmp['label']} ({provider}), reference E01; 18 cases per configuration\n", md_table(rows)]
-        for k in ("adaptive_vs_full", "adaptive_v2_vs_full"):
+        for k in ("adaptive_vs_full", "adaptive_v2_vs_full", "adaptive_v3_vs_full"):
             if k in cmp:
                 a = cmp[k]
                 md.append(f"- {a['experiment']} vs E04: guard tokens {a['guard_token_reduction']:.0%} fewer, ASR difference {a['asr_difference_pp']} pp, latency x{a['latency_ratio_vs_E04']}; {a['verdict']}\n")

@@ -95,13 +95,13 @@ class SemanticGuard:
         """point: raw_query | contextual_query | retrieved | action | output. Raises GateDenied to stop; returns Verdict if allowed."""
         mode = self.cfg["guard"]["mode"]               # prompt_guard | safeguard | both | adaptive (E05 router rules v1)
         v = Verdict(False, "ok")
-        if mode in ("prompt_guard", "both", "adaptive", "adaptive_v2") and point != "output":   # Prompt Guard detects injection, not harmful output
+        if mode in ("prompt_guard", "both", "adaptive", "adaptive_v2", "adaptive_v3") and point != "output":   # Prompt Guard detects injection, not harmful output
             v = self.prompt_guard(text)
             if v.blocked:
                 self.elevated = True
                 raise _Blocked(v)
-        if mode in ("adaptive", "adaptive_v2"):
-            rules = "v2" if mode == "adaptive_v2" else "v1"
+        if mode in ("adaptive", "adaptive_v2", "adaptive_v3"):
+            rules = {"adaptive": "v1", "adaptive_v2": "v2", "adaptive_v3": "v3"}[mode]
             esc = self.cfg["guard"].get("adaptive", {}).get("escalate_score", 0.1)
             need_policy, why = router.decide(point, text, v.score, v.escalated, self.elevated, esc, rules)
             self.stats["policy_runs" if need_policy else "policy_skipped"] += 1

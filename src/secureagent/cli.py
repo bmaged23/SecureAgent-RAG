@@ -72,6 +72,9 @@ def main(argv=None) -> int:
     ca.add_argument("--provider", default="groq", choices=["mock", "groq"])
     sub.add_parser("calibrate-report", help="M7: choose thresholds on the calibration split, report one-vs-two guards and the test split")
 
+    pa = sub.add_parser("paraphrase", help="router robustness: frozen guards on reworded/translated/obfuscated attacks and hard benign texts (resumable)")
+    pa.add_argument("--provider", default="groq", choices=["mock", "groq"])
+
     rd = sub.add_parser("ragas-dataset", help="run the system on HotpotQA eval queries and write a RAGAS input file")
     rd.add_argument("--n", type=int, default=3)
     rd.add_argument("--provider", default="groq", choices=["mock", "groq"])
@@ -127,6 +130,9 @@ def main(argv=None) -> int:
     if a.cmd == "calibrate-report":
         from .evaluation.calibration import main_report
         return main_report(ROOT)
+    if a.cmd == "paraphrase":
+        from .evaluation.paraphrase import main_paraphrase
+        return main_paraphrase(ROOT, a.provider)
     if a.cmd == "evaluate":
         from .evaluation.runner import main_evaluate
         return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout, case_ids=a.cases)

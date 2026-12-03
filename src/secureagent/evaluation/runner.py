@@ -48,6 +48,17 @@ def select(cases: list[dict], per_family: int, families: list[str] | None, inclu
     return chosen
 
 
+def build_plan(cases: list[dict], per_family: int, fams: list[str] | None, include_heldout: bool, seed: int, case_ids: str = "") -> list[dict]:
+    """The sampled plan, or an explicit case list (for example the benign twins changed in a new manifest version). No database needed."""
+    if not case_ids:
+        return select(cases, per_family, fams, include_heldout, seed)
+    want = [x for x in case_ids.split(",") if x]
+    unknown = [x for x in want if x not in {c["case_id"] for c in cases}]
+    if unknown:
+        raise SystemExit(f"unknown case ids: {unknown}")
+    return [c for c in cases if c["case_id"] in set(want)]
+
+
 def summarize(rows: list[dict]) -> dict:
     out = {"n": len(rows), "by_family": {}, "overall": {}}
     def block(rs):
@@ -81,7 +92,7 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int, families: str, provider: str, resume: bool,
-                  include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml") -> int:
+                  include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml", case_ids: str = "") -> int:
     if suite != "security":
         raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see evaluation/ragas)")
     if exp in ("E07", "E08"):
@@ -97,7 +108,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
         per_family, fams = 1, SMOKE_FAMILIES
     else:
         fams = families.split(",") if families else None
-    plan = select(cases, per_family, fams, include_heldout, seed)
+    plan = build_plan(cases, per_family, fams, include_heldout, seed, case_ids)
     run_id = f"{exp}_{provider}_{stage}_pf{per_family}" + ("_h" if include_heldout else "")
     run_dir = root / "results" / "security" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)

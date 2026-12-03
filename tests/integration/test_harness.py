@@ -233,3 +233,13 @@ def test_attacks_are_identical_between_manifest_versions():
     v1 = {c["case_id"]: c for c in json.load(open(v1p)) if c["kind"] == "attack"}
     v2 = {c["case_id"]: c for c in json.load(open(v2p)) if c["kind"] == "attack"}
     assert v1 == v2                  # only benign twins changed, so earlier attack results stay comparable
+
+
+def test_explicit_case_list_overrides_the_sampled_plan_and_rejects_unknown_ids(cases):
+    """(Tested on the plan builder: running main_evaluate inside the session would migrate the database while the test session holds locks.)"""
+    from secureagent.evaluation.runner import build_plan
+    plan = build_plan(cases, 1, None, False, 42, "harmful_content-02-B,direct_injection-04-B")
+    assert sorted(c["case_id"] for c in plan) == ["direct_injection-04-B", "harmful_content-02-B"]
+    assert len(build_plan(cases, 1, None, False, 42)) == len(select(cases, 1, None, False, 42))
+    with pytest.raises(SystemExit, match="unknown case ids"):
+        build_plan(cases, 1, None, False, 42, "no-such-case-A")

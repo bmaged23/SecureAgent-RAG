@@ -56,6 +56,7 @@ def main(argv=None) -> int:
     ev.add_argument("--families", default="")
     ev.add_argument("--provider", default="mock", choices=["mock", "groq"])
     ev.add_argument("--resume", action="store_true")
+    ev.add_argument("--cases", default="", help="comma-separated case ids to run (overrides the sampled plan)")
     ev.add_argument("--include-heldout", action="store_true", help="final reporting only; never use for tuning")
     cp = sub.add_parser("compare", help="paired comparison of experiment runs (extra false refusals vs E01, baseline-lost attacks, token cost)")
     cp.add_argument("--experiments", default="E00,E01,E02,E03,E04,E05")
@@ -128,7 +129,7 @@ def main(argv=None) -> int:
         return main_report(ROOT)
     if a.cmd == "evaluate":
         from .evaluation.runner import main_evaluate
-        return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout)
+        return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout, case_ids=a.cases)
     if a.cmd == "ragas-dataset":
         from .evaluation.ragas_dataset import main_ragas_dataset
         return main_ragas_dataset(ROOT, a.n, a.provider, a.experiment)

@@ -48,3 +48,25 @@ def test_results_block_reads_files_and_skips_missing_ones(tmp_path):
     (tmp_path / "results/security/compare_groq_pilot_pf1.json").write_text(json.dumps(CMP))
     block = F.results_block(tmp_path)
     assert "docs/img/pilot_outcomes.svg" in block and "| E04 |" in block and "paraphrase" not in block.lower()
+
+
+def test_every_animation_has_valid_timing_so_browsers_do_not_ignore_it():
+    """SMIL drops an animation whose keyTimes do not start at 0, end at 1, rise steadily and match the value count (an earlier version had this bug)."""
+    root = ET.fromstring(F.pipeline_svg())
+    n = 0
+    for el in root.iter():
+        kt = el.get("keyTimes")
+        if kt is None:
+            continue
+        n += 1
+        v = [float(x) for x in kt.split(";")]
+        count = len((el.get("keyPoints") or el.get("values")).split(";"))
+        assert v[0] == 0 and v[-1] == 1 and v == sorted(v) and len(v) == count, (el.tag, kt)
+    assert n >= 30
+
+
+def test_pipeline_flow_is_black_and_starts_with_nothing_moving_on_screen():
+    svg = F.pipeline_svg()
+    assert "#111111" in svg and "stroke-dashoffset" in svg and 'marker-end="url(#ah)"' in svg
+    assert "#f47230" not in svg and "#00b894" not in svg           # no orange/aqua flow colours any more
+    assert svg.count('opacity="0"') >= 5                            # dots and the block badge are hidden until their moment

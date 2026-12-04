@@ -55,50 +55,127 @@ def docinj_chart(rep: dict) -> tuple[str, list[list[str]]]:
 
 
 # ---- the control flow, as an animated illustration -------------------------------------------------------------------------------------
-_ROW1 = [("user", "", False), ("admission", "G08", True), ("input guard", "G01 · G06", True), ("rewriter", "", False), ("context guard", "G01", True), ("supervisor", "", False)]
-_ROW2 = [("workers", "4 scoped workers", False), ("evidence guard", "G03 · G01", True), ("verifier", "", False), ("generator", "", False), ("output guard", "G03 · G01", True), ("answer", "", False)]
+# One 24 s loop, all SMIL (no script, no CSS), so a viewer or a test can step it with setCurrentTime. Every animated attribute uses keyTimes that start at 0 and
+# end at 1 (SMIL ignores the animation otherwise). Black flow: connectors with moving dashes, a filled dot for a benign request, a ring for an attack.
+T = 24.0
+INKB = "#111111"
+
+
+def _poly(points):
+    """(path d, cumulative fraction of the path length at each vertex)."""
+    d = "M" + " L".join(f"{x},{y}" for x, y in points)
+    seg = [abs(points[i + 1][0] - points[i][0]) + abs(points[i + 1][1] - points[i][1]) for i in range(len(points) - 1)]
+    tot = sum(seg) or 1.0
+    cum, run = [0.0], 0.0
+    for sg in seg:
+        run += sg
+        cum.append(run / tot)
+    return d, cum
+
+
+def _dot(points, stops, ring=False, title=""):
+    """A dot that travels the polyline and is visible only between its first and last stop. stops = [(seconds, vertex index)]; equal vertices = it waits there."""
+    d, cum = _poly(points)
+    times = [0.0] + [st[0] / T for st in stops] + [1.0]
+    pts = [cum[stops[0][1]]] + [cum[st[1]] for st in stops] + [cum[stops[-1][1]]]
+    t0, t1 = stops[0][0] / T, stops[-1][0] / T
+    ot = [0.0, t0, min(1.0, t0 + 0.0005), t1, min(1.0, t1 + 0.0005), 1.0]
+    ov = ["0", "0", "1", "1", "0", "0"]
+    style = f'fill="#ffffff" stroke="{INKB}" stroke-width="2.6"' if ring else f'fill="{INKB}" stroke="#ffffff" stroke-width="1.5"'
+    kt, kp = ";".join(f"{x:.4f}" for x in times), ";".join(f"{x:.4f}" for x in pts)
+    return (f'<circle r="{6.5 if ring else 7}" {style} opacity="0">{"<title>" + escape(title) + "</title>" if title else ""}'
+            f'<animate attributeName="opacity" values="{";".join(ov)}" keyTimes="{";".join(f"{x:.4f}" for x in ot)}" dur="{T}s" repeatCount="indefinite"/>'
+            f'<animateMotion dur="{T}s" repeatCount="indefinite" path="{d}" keyPoints="{kp}" keyTimes="{kt}" calcMode="linear"/></circle>')
+
+
+def _glow(windows):
+    """Outline goes from grey to thick black during each (t0, t1) window, in seconds. One animation per attribute: a box visited twice gets two windows."""
+    k, st, sw = [0.0], ["#9aa0a6"], ["1.2"]
+    for t0, t1 in windows:
+        for tt, c, w in ((max(t0 - 0.3, k[-1] * T + 0.001), "#9aa0a6", "1.2"), (t0, INKB, "3.2"), (t1, INKB, "3.2"), (t1 + 0.4, "#9aa0a6", "1.2")):
+            k.append(min(tt / T, 0.9999)); st.append(c); sw.append(w)
+    k.append(1.0); st.append("#9aa0a6"); sw.append("1.2")
+    kt = ";".join(f"{x:.4f}" for x in k)
+    return (f'<animate attributeName="stroke" values="{";".join(st)}" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/>'
+            f'<animate attributeName="stroke-width" values="{";".join(sw)}" keyTimes="{kt}" dur="{T}s" repeatCount="indefinite"/>')
+
+
+def _flow(d, delay=0.0):
+    """A connector whose dashes move forward along it, with an arrowhead."""
+    return (f'<path d="{d}" fill="none" stroke="{INKB}" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#ah)">'
+            f'<animate attributeName="stroke-dashoffset" from="0" to="-10" dur="0.8s" begin="{delay}s" repeatCount="indefinite"/></path>')
 
 
 def pipeline_svg() -> str:
-    W, H, bw, bh, gap = 900, 312, 120, 56, 30
-    xs = [15 + i * (bw + gap) for i in range(6)]
-    y1, y2 = 62, 172
+    W, H, bw, bh = 900, 408, 120, 52
+    xs = [15 + i * 150 for i in range(6)]
+    cx = [x + bw / 2 for x in xs]                       # box centres: 75 225 375 525 675 825
+    y1, c1 = 62, 62 + bh / 2
+    ww, wh, wy = 130, 44, 168
+    wcx = [265, 415, 565, 715]
+    gy, gh = 236, 26
+    y3, c3 = 306, 306 + bh / 2
+    row3 = {5: ("evidence guard", "G03 · G01", True), 4: ("verifier", "", False), 3: ("generator", "", False), 2: ("output guard", "G03 · G01", True), 1: ("answer", "", False)}
+    row1 = [("user", "", False), ("admission", "G08", True), ("input guard", "G01 · G06", True), ("rewriter", "", False), ("context guard", "G01", True), ("supervisor", "", False)]
+    # when the benign request reaches each box (seconds into the loop)
+    t_main = lambda i: 5.5 + (cx[i] - cx[0]) / (cx[5] - cx[0]) * 5.0
+    glow1 = {i: (t_main(i) - 0.3, t_main(i) + 0.7) for i in range(1, 6)}
+    glow1[0] = (5.2, 6.1)
+    glow3 = {5: (17.0, 17.9), 4: (18.25, 19.1), 3: (19.5, 20.35), 2: (20.75, 21.6), 1: (22.0, 22.9)}
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="system-ui,sans-serif" role="img" '
-           f'aria-label="Request flow through the guarded multi-agent pipeline: guards on the input, a supervisor with workers, guards on the evidence and on the output">',
-           "<style>.box{fill:#fff;stroke:#9aa0a6;stroke-width:1.2}.guard{fill:#eaf2fd;stroke:#257de0;stroke-width:1.6}.t{font-size:13px;fill:#191919;font-weight:600;text-anchor:middle}"
-           ".s{font-size:10.5px;fill:#555;text-anchor:middle}@keyframes glow{0%,100%{opacity:.0}50%{opacity:.9}}.pulse{animation:glow 3s ease-in-out infinite}</style>",
+           f'aria-label="Animated request flow: an attack is stopped at the input guard; a benign request passes the guards, the supervisor sends it to workers, every tool call goes through one gateway, then the evidence, verifier, generator and output guards produce the answer">',
+           f'<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{INKB}"/></marker></defs>',
+           "<style>.t{font-size:13px;fill:#191919;font-weight:600;text-anchor:middle}.s{font-size:10.5px;fill:#555;text-anchor:middle}</style>",
            f'<rect width="{W}" height="{H}" rx="10" fill="#ffffff"/>',
            f'<text x="18" y="24" font-size="15" font-weight="600" fill="{INK}">One request through the nine controls</text>',
-           f'<text x="18" y="42" font-size="11.5" fill="{MUTED}">illustration of the control flow, not a measurement; blue boxes are the semantic and flow guards</text>']
-    boxes = [(xs[i], y1, *_ROW1[i]) for i in range(6)] + [(xs[5 - i], y2, *_ROW2[i]) for i in range(6)]
-    for x, y, name, sub, guard in boxes:
-        out.append(f'<rect class="{"guard" if guard else "box"}" x="{x}" y="{y}" width="{bw}" height="{bh}" rx="8"/>')
-        out.append(f'<text class="t" x="{x + bw / 2}" y="{y + (24 if sub else 33)}">{escape(name)}</text>')
-        if sub:
-            out.append(f'<text class="s" x="{x + bw / 2}" y="{y + 42}">{escape(sub)}</text>')
-    # arrows between boxes
+           f'<text x="18" y="42" font-size="11.5" fill="{MUTED}">illustration of the control flow, not a measurement; the supervisor picks the workers a request needs; shaded boxes are guards</text>']
+    # connectors first (behind the boxes)
     for i in range(5):
-        out.append(f'<path d="M{xs[i] + bw + 3},{y1 + bh / 2} H{xs[i + 1] - 3}" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>')
-        out.append(f'<path d="M{xs[5 - i] - 3},{y2 + bh / 2} H{xs[4 - i] + bw + 3}" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>')
-    out.append(f'<path d="M{xs[5] + bw / 2},{y1 + bh + 3} V{y2 - 3}" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>')
-    out.append(f'<rect x="{(W - 640) / 2}" y="{y2 + bh + 22}" width="640" height="46" rx="8" fill="#f6f7f8" stroke="#d6d9dc"/>')
-    out.append(f'<text x="{W / 2}" y="{y2 + bh + 42}" font-size="12" fill="{INK}" text-anchor="middle" font-weight="600">Every tool call goes through one gateway</text>')
-    out.append(f'<text x="{W / 2}" y="{y2 + bh + 58}" font-size="10.5" fill="#555" text-anchor="middle">G02 authorization · G04 agent identity · G07 signed messages · G08 monitoring · G09 approval before actions · G05 code sandbox</text>')
-    # the moving packets: path through the box centres, row 1 left to right, down, row 2 right to left
-    c1, c2 = y1 + bh / 2, y2 + bh / 2
-    x_first, x_last = xs[0] + bw / 2, xs[5] + bw / 2
-    path = f"M{x_first},{c1} H{x_last} V{c2} H{xs[0] + bw / 2}"
-    guard_x = xs[2] + bw / 2
-    out.append(f'<circle r="7" fill="{C["aqua"]}" stroke="#fff" stroke-width="1.5" opacity="0"><title>a benign request</title>'
-               f'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.32;0.34;0.97;1" dur="20s" repeatCount="indefinite"/>'
-               f'<animateMotion dur="20s" repeatCount="indefinite" path="{path}" keyPoints="0;0;1" keyTimes="0;0.32;0.97" calcMode="linear"/></circle>')
-    out.append(f'<circle r="7" fill="{C["orange"]}" stroke="#fff" stroke-width="1.5" opacity="0"><title>an attack, stopped by the input guard</title>'
-               f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.2;0.22;1" dur="20s" repeatCount="indefinite"/>'
-               f'<animateMotion dur="20s" repeatCount="indefinite" path="M{x_first},{c1} H{guard_x}" keyPoints="0;1;1" keyTimes="0;0.2;1" calcMode="linear"/></circle>')
-    out.append(f'<text x="{guard_x}" y="{c1 + 5}" font-size="22" font-weight="700" fill="#d1431b" text-anchor="middle" opacity="0">✕'
-               f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2;0.22;0.3;0.32;1" dur="20s" repeatCount="indefinite"/></text>')
-    out.append(f'<rect class="guard pulse" x="{xs[2]}" y="{y1}" width="{bw}" height="{bh}" rx="8" fill="none" stroke="{C["orange"]}" stroke-width="2.5" opacity="0">'
-               f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2;0.22;0.3;0.32;1" dur="20s" repeatCount="indefinite"/></rect>')
+        out.append(_flow(f"M{xs[i] + bw + 4},{c1} H{xs[i + 1] - 4}"))
+    out.append(_flow(f"M{cx[5]},{y1 + bh + 3} V{wy - 33} H{wcx[0]}", 0.2))
+    for w in wcx:
+        out.append(_flow(f"M{w},{wy - 33} V{wy - 3}", 0.3))
+        out.append(_flow(f"M{w},{wy + wh + 3} V{gy - 3}", 0.4))
+    out.append(_flow(f"M{(wcx[0] + wcx[3]) / 2},{gy + gh + 3} V{gy + gh + 22} H{cx[5]} V{y3 - 4}", 0.5))
+    for k in (5, 4, 3, 2):
+        out.append(_flow(f"M{xs[k] - 4},{c3} H{xs[k - 1] + bw + 4}"))
+    # boxes
+    def box(x, y, w, h, name, sub, guard, anim=""):
+        fill = "#eef2f7" if guard else "#ffffff"
+        r = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="{fill}" stroke="#9aa0a6" stroke-width="1.2">{anim}</rect>'
+        r += f'<text class="t" x="{x + w / 2}" y="{y + (h / 2 - 3 if sub else h / 2 + 5)}">{escape(name)}</text>'
+        if sub:
+            r += f'<text class="s" x="{x + w / 2}" y="{y + h / 2 + 13}">{escape(sub)}</text>'
+        return r
+    for i, (nm, sub, g) in enumerate(row1):
+        wins = [glow1[i]] if i != 2 else [(3.1, 5.0), glow1[2]]            # the input guard is visited twice: the attack stops there, the benign request passes
+        out.append(box(xs[i], y1, bw, bh, nm, sub, g, _glow(wins)))
+    wn = [("public RAG", ""), ("private RAG", ""), ("database", ""), ("action", "+ G09 approval")]
+    for i, (nm, sub) in enumerate(wn):
+        out.append(box(wcx[i] - ww / 2, wy, ww, wh, nm, sub, False, _glow([(12.0, 12.9)]) if i in (1, 2) else ""))
+    gx, gw = 190, 610
+    out.append(f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="6" fill="#f1f1f1" stroke="#9aa0a6" stroke-width="1.2">{_glow([(13.6, 14.6)])}</rect>')
+    out.append(f'<text x="{gx + gw / 2}" y="{gy + 17}" font-size="11" fill="{INK}" text-anchor="middle" font-weight="600">Gateway on every tool call: G02 authorization · G04 identity · G07 signed messages · G08 monitoring</text>')
+    for k, (nm, sub, g) in row3.items():
+        out.append(box(xs[k], y3, bw, bh, nm, sub, g, _glow([glow3[k]])))
+    # the attack: stopped at the input guard
+    out.append(_dot([(cx[0], c1), (cx[2] - 18, c1)], [(0.6, 0), (3.2, 1)], ring=True, title="an attack"))
+    bx, by = xs[2] + bw - 4, y1 + 2
+    out.append(f'<g opacity="0"><circle cx="{bx}" cy="{by}" r="12" fill="#ffffff" stroke="{INKB}" stroke-width="2.4"/>'
+               f'<path d="M{bx - 5},{by - 5} L{bx + 5},{by + 5} M{bx + 5},{by - 5} L{bx - 5},{by + 5}" stroke="{INKB}" stroke-width="2.8" stroke-linecap="round"/>'
+               f'<title>blocked at the input guard</title>'
+               f'<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;{3.1 / T:.4f};{3.3 / T:.4f};{5.0 / T:.4f};{5.3 / T:.4f};1" dur="{T}s" repeatCount="indefinite"/></g>')
+    # the benign request
+    out.append(_dot([(cx[0], c1), (cx[5], c1)], [(5.5, 0), (10.5, 1)], title="a benign request"))
+    for w in (wcx[1], wcx[2]):
+        out.append(_dot([(cx[5], c1), (cx[5], wy - 33), (w, wy - 33), (w, wy), (w, gy + gh / 2)], [(10.5, 0), (12.0, 3), (12.9, 3), (13.8, 4)], title="routed to the workers it needs"))
+    m = [((wcx[0] + wcx[3]) / 2, gy + gh + 3), ((wcx[0] + wcx[3]) / 2, gy + gh + 22), (cx[5], gy + gh + 22), (cx[5], c3)]
+    out.append(_dot(m, [(14.7, 0), (17.0, 3)], title="results merge and go to the evidence guard"))
+    out.append(_dot([(cx[5], c3), (cx[1], c3)], [(17.0, 0), (22.0, 1)], title="checked, generated, checked again"))
+    ly = H - 16
+    out.append(f'<circle cx="24" cy="{ly - 4}" r="6" fill="{INKB}"/><text x="36" y="{ly}" font-size="11.5" fill="{INK}">a benign request</text>')
+    out.append(f'<circle cx="170" cy="{ly - 4}" r="5.5" fill="#fff" stroke="{INKB}" stroke-width="2.4"/><text x="182" y="{ly}" font-size="11.5" fill="{INK}">an attack, stopped at the input guard (✕)</text>')
+    out.append(f'<path d="M430,{ly - 4} H470" stroke="{INKB}" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#ah)"/><text x="480" y="{ly}" font-size="11.5" fill="{INK}">data moving between steps</text>')
     out.append("</svg>")
     return "\n".join(out)
 

@@ -121,7 +121,7 @@ def main_analyze(root: Path, provider: str = "groq") -> int:
             if k in cmp:
                 a = cmp[k]
                 md.append(f"- {a['experiment']} vs E04: guard tokens {a['guard_token_reduction']:.0%} fewer, ASR difference {a['asr_difference_pp']} pp, latency x{a['latency_ratio_vs_E04']}; {a['verdict']}\n")
-    para = next(iter(sorted((root / "results/paraphrase").glob(f"report_*_{provider}.json"))), None)
+    para = next(iter(sorted((root / "results/paraphrase").glob(f"report_paraphrase-*_{provider}.json"))), None)    # not the document-injection report
     if para:
         rep = json.load(open(para))
         svg, rows = paraphrase_chart(rep)

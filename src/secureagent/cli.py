@@ -51,7 +51,7 @@ def main(argv=None) -> int:
     ev = sub.add_parser("evaluate", help="run an evaluation suite (resumable, quota-aware)")
     ev.add_argument("--suite", default="security", choices=["security", "ragas"])
     ev.add_argument("--experiment", required=True)
-    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom"])
+    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom", "doccases"])
     ev.add_argument("--per-family", type=int, default=3)
     ev.add_argument("--families", default="")
     ev.add_argument("--provider", default="mock", choices=["mock", "groq"])

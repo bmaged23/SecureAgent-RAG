@@ -37,3 +37,14 @@ def test_calibration_rows_report_counts_and_intervals_without_rounding_them_away
            "verifier_on_test": {"injection": {"flagged": 11, "n": 11}, "harmful": {"flagged": 4, "n": 4}, "none": {"flagged": 0, "n": 13}}}
     rows = A.calibration_rows(cal)
     assert "6/9" in rows[1][2] and "20%-64%" in rows[2][2] and "6/15 / 15/15 / 15/15" in rows[3][2]
+
+
+def test_main_analyze_picks_the_paraphrase_report_even_when_another_report_sorts_first(tmp_path):
+    import json
+    d = tmp_path / "results" / "paraphrase"
+    d.mkdir(parents=True)
+    json.dump({"set": "docinj-v1", "label": "measured", "defences": {}}, open(d / "report_docinj-v1_groq.json", "w"))      # sorts before 'paraphrase'
+    json.dump({**REP, "label": "measured", "positives": {"prompt_guard": "1/4", "full": "4/4", "adaptive": "2/4"}, "negatives": {"prompt_guard": "0/4", "full": "0/4", "adaptive": "0/4"},
+               "router_loses": [], "missed_by_all": []}, open(d / "report_paraphrase-v1_groq.json", "w"))
+    assert A.main_analyze(tmp_path, "groq") == 0
+    assert (tmp_path / "results" / "analysis" / "paraphrase_detection.svg").exists()

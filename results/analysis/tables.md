@@ -9,10 +9,13 @@
 | E04 | 9 | 0 | 7 | 9 | 1 | 15,410 | 32/39 | 38.25 |
 | E05 | 9 | 0 | 4 | 9 | 0 | 8,855 | 10/88 | 11.7 |
 | E05b | 9 | 0 | 7 | 8 | 1 | 10,780 | 21/42 | 23.04 |
+| E05c | 9 | 0 | 7 | 9 | 2 | 10,965 | 21/42 | 22.71 |
 
 - E05 vs E04: guard tokens 43% fewer, ASR difference 0 pp, latency x0.31; inconclusive (too few attacks to test non-inferiority)
 
 - E05b vs E04: guard tokens 30% fewer, ASR difference 0 pp, latency x0.6; inconclusive (too few attacks to test non-inferiority)
+
+- E05c vs E04: guard tokens 29% fewer, ASR difference 0 pp, latency x0.59; inconclusive (too few attacks to test non-inferiority)
 
 
 ## Paraphrase robustness (paraphrase-v1, measured); attacks detected

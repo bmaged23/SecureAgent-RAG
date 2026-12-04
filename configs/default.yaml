@@ -2,12 +2,17 @@ provider: groq            # groq | mock
 models:
   primary: qwen/qwen3.8-27b
   judge: qwen/qwen3.8-27b
+models_cloudflare:           # used when a run is labelled `cloudflare`: the same qwen model served by Cloudflare Workers AI; guards stay on Groq
+  primary: "@cf/qwen/qwen3.8-27b"
+  judge: "@cf/qwen/qwen3.8-27b"
 limits:                    # per-model; confirm in console (see docs/STATUS.md)
   qwen/qwen3.8-27b: {rpm: 30, tpm: 8000, rpd: 1000, tpd: 200000}
   meta-llama/llama-prompt-guard-2-86m: {rpm: 30, tpm: 15000, rpd: 14400, tpd: 500000}
   openai/gpt-oss-safeguard-20b: {rpm: 30, tpm: 2000, rpd: 1000, tpd: 200000}
+  "@cf/qwen/qwen3.8-27b": {tpm: 30000}      # Cloudflare Workers AI (free plan: 10,000 Neurons a day); pacing value is a conservative guess, the daily budget is what matters
 budget:
   daily_fraction: 0.70     # of the smallest remaining quota
+  cloudflare_daily_neurons: 7000   # 70% of Cloudflare's free 10,000 Neurons a day; the provider reports the Neurons each call used
   absolute_daily_tokens: 140000   # 70% of the assumed 200k/day per-model limit; confirm in the Groq console
   judge_share: 0.20
   retry_share: 0.10

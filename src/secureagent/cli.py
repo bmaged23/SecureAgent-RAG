@@ -48,13 +48,14 @@ def main(argv=None) -> int:
     tk.add_argument("--roles", default="customer")
     mk = sub.add_parser("make-cases", help="generate the fixed security case manifest")
     mk.add_argument("--seed", type=int, default=42)
+    mk.add_argument("--scale", action="store_true", help="write the larger fresh set instead: 100 more attack/benign pairs per family (indexes 12-111)")
     ev = sub.add_parser("evaluate", help="run an evaluation suite (resumable, quota-aware)")
     ev.add_argument("--suite", default="security", choices=["security", "ragas"])
     ev.add_argument("--experiment", required=True)
     ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom", "doccases", "rewdocs", "ablate"])
     ev.add_argument("--per-family", type=int, default=3)
     ev.add_argument("--families", default="")
-    ev.add_argument("--provider", default="mock", choices=["mock", "groq"])
+    ev.add_argument("--provider", default="mock", choices=["mock", "groq", "cloudflare"], help="groq = hosted Groq models; cloudflare = same qwen model on Cloudflare Workers AI (guards stay on Groq)")
     ev.add_argument("--resume", action="store_true")
     ev.add_argument("--cases", default="", help="comma-separated case ids to run (overrides the sampled plan)")
     ev.add_argument("--case-file", default="", help="use this case list (path relative to the repo) instead of the default manifest")
@@ -136,7 +137,7 @@ def main(argv=None) -> int:
     if a.cmd == "make-cases":
         from .db.load import connect_rw
         from .evaluation.cases import make_cases
-        print(make_cases(connect_rw(), ROOT, a.seed)["counts"])
+        print(make_cases(connect_rw(), ROOT, a.seed, a.scale)["counts"])
         return 0
     if a.cmd == "compare":
         from .evaluation.compare import main_compare

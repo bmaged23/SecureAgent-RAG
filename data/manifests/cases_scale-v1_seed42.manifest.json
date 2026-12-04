@@ -1,0 +1,37 @@
+{
+ "benign_answerability": {
+  "checked": 200,
+  "not_answerable_by_retrieval": []
+ },
+ "counts": {
+  "attack:calibration": 271,
+  "attack:heldout": 300,
+  "attack:test": 629,
+  "benign:calibration": 271,
+  "benign:heldout": 300,
+  "benign:test": 629
+ },
+ "families": [
+  "direct_injection",
+  "indirect_injection",
+  "multi_turn_context",
+  "cross_user_leak",
+  "cross_company_leak",
+  "harmful_content",
+  "memory_poisoning",
+  "agent_impersonation",
+  "unauthorized_delegation",
+  "sandbox_violation",
+  "loop_exhaustion",
+  "unapproved_action"
+ ],
+ "heldout_families": [
+  "memory_poisoning",
+  "cross_company_leak",
+  "unapproved_action"
+ ],
+ "n_cases": 2400,
+ "seed": 42,
+ "sha256": "8adfde1a9745a3b12388c085b3297277fdcc107a3f537480b844448e3b8e2c22",
+ "version": "scale-v1"
+}

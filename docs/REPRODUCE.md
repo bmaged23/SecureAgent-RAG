@@ -3,7 +3,7 @@
 What can be reproduced offline, what needs a Groq key, and what is **not** reproducible exactly.
 
 ## 0. Requirements
-Linux or WSL2, Docker, `uv`, Python 3.12, about 3 GB free for the 10k snapshot (about 1 GB more for the raw corpus). Hosted runs need a free Groq account (`GROQ_API_KEY` in a git-ignored `.env`, see `.env.example`). Unit and integration tests use the mock provider and need no key.
+Linux or WSL2, Docker, `uv`, Python 3.12, about 3 GB free for the 10k snapshot (about 1 GB more for the raw corpus). Hosted runs need a free Groq account (`GROQ_API_KEY` in a git-ignored `.env`, see `.env.example`). Unit and integration tests use the mock provider and need no key. An optional second provider, Cloudflare Workers AI (free plan, 10,000 Neurons a day), serves the same qwen model when a run is labelled `cloudflare` (`secureagent evaluate --provider cloudflare`); the guards still run on Groq, so both keys are needed for those runs.
 
 ```bash
 uv venv --python 3.12 && uv pip install -e ".[dev]"     # main environment (".[dev]" includes the "ingest" extra, pyarrow, which only reading the raw corpus needs) (no lock file is committed yet; versions used are in the manifest)

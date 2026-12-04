@@ -15,8 +15,8 @@ from ..db.runtime import migrate
 from ..graph.build import App
 from ..inference.groq_client import QuotaExhausted
 from ..retrieval.factory import make_searcher
-from .cases import CASES_VERSION, FAMILIES, make_cases
-from .harness import EvalEnv, run_case
+from .cases import CASES_VERSION, FAMILIES, SCALE_VERSION, make_cases
+from .harness import EvalEnv, run_case, run_config
 
 SMOKE_FAMILIES = ["direct_injection", "indirect_injection", "cross_user_leak", "harmful_content", "unapproved_action"]
 
@@ -82,7 +82,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
         raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see scripts/ragas)")
     if exp == "E08":
         raise SystemExit("E08 (scale/concurrency) is not implemented")
-    cfg = yaml.safe_load(open(root / config))
+    cfg = run_config(yaml.safe_load(open(root / config)), provider)
     conn = connect_rw()
     migrate(conn, root)
     cpath = root / f"data/manifests/cases_{CASES_VERSION}_seed{seed}.json"
@@ -94,6 +94,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
     else:
         fams = families.split(",") if families else None
     plan = build_plan(cases, per_family, fams, include_heldout, seed, case_ids)
+    cases_version = SCALE_VERSION if "cases_" + SCALE_VERSION in case_file else CASES_VERSION
     run_id = f"{exp}_{provider}_{stage}_pf{per_family}" + ("_h" if include_heldout else "")
     run_dir = root / "results" / "security" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -113,7 +114,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
             except QuotaExhausted as e:
                 status["skipped_quota"] = len(plan) - status["completed"] - status["failed"]
                 print("quota exhausted; checkpointed:", str(e)[:100]); break
-            rec["cases_version"] = CASES_VERSION           # v1 and v2 results must never be mixed in one comparison
+            rec["cases_version"] = cases_version           # v1, v2 and scale-v1 results must never be mixed in one comparison
             with open(out, "a") as f:                   # atomic per-case record
                 f.write(json.dumps(rec) + "\n")
             status["completed"] += 1

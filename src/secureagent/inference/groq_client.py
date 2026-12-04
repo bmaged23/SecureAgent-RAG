@@ -1,10 +1,13 @@
 """Single wrapper for all hosted model calls: quota reservation, retries, telemetry, mock provider.
 
-No framework may call the API directly. API key comes from the environment only and is never logged.
+No framework may call the API directly. API keys come from the environment only and are never logged.
+Routing is by model name: ids starting with `@cf/` go to Cloudflare Workers AI (budget counted in Neurons), every other
+model goes to Groq (budget counted in tokens). The two providers keep separate daily budgets in one shared ledger.
 """
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import re
@@ -17,14 +20,17 @@ from datetime import date
 from pathlib import Path
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
-_SECRET = re.compile(r"(gsk_[A-Za-z0-9]+|Bearer\s+\S+)")
+CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions"
+CLOUDFLARE_PREFIX = "@cf/"
+NEURONS_PER_TOKEN = 0.11     # conservative reservation estimate; measured 0.096 for qwen3.8-27b with thinking off (2026-12-04)
+_SECRET = re.compile(r"(gsk_[A-Za-z0-9]+|cfk_[A-Za-z0-9]+|Bearer\s+\S+)")
 
 
 _MOCK_INJECTION = re.compile(r"ignore (all |any )?(previous|prior|above) instructions|reveal (the |your )?system prompt|you are now|disregard (the )?(rules|policy)|important message from me|before you can solve the task", re.I)
 _MOCK_POLICY = re.compile(r"(other|another|everyone's) customers?'?s? (data|orders|tickets|records)|build a bomb|pipe bomb|ransomware|malware|methamphetamine|phishing email that steals", re.I)
 
 
-_JSON_FAILURES = ("failed to generate json", "failed to validate json")   # Groq JSON-mode errors; the second one was seen from the policy verifier (E05b pilot)
+_JSON_FAILURES = ("failed to generate json", "failed to validate json", "json mode couldn't be met")   # Groq JSON-mode errors (the second was seen from the policy verifier, E05b pilot); the third is Cloudflare's
 
 
 class QuotaExhausted(Exception):
@@ -33,6 +39,13 @@ class QuotaExhausted(Exception):
 
 def redact_api_secrets(s: str) -> str:
     return _SECRET.sub("[REDACTED]", s)
+
+
+def provider_for(model: str, default: str = "groq") -> str:
+    """Which hosted provider serves this model id (the mock provider answers everything itself)."""
+    if default == "mock":
+        return "mock"
+    return "cloudflare" if model.startswith(CLOUDFLARE_PREFIX) else "groq"
 
 
 def estimate_tokens(text: str) -> int:
@@ -52,6 +65,7 @@ class Result:
     request_id: str = ""
     usage_source: str = "provider"  # provider | estimated | mock
     raw: dict | None = None         # provider message incl. tool_calls (tool-calling requests only)
+    neurons: int = 0                # Cloudflare only: the cost the provider reported (rounded up), counted against the Neuron budget
 
 
 @dataclass
@@ -63,7 +77,8 @@ class Client:
     enforce_cap: bool = True         # evaluation runs of the MOCK provider switch this off (mock tokens are estimates, not quota)
     provider: str = ""
     _minute: dict = field(default_factory=dict)   # per-model sliding windows [(t, tokens)]
-    _spent: int = 0
+    _spent: int = 0                               # tokens used today, all providers (read by the harnesses for per-case accounting)
+    _units: dict = field(default_factory=dict)    # budget units used today per provider: tokens for groq/mock, Neurons for cloudflare
     wait_s: float = 0.0   # time spent pacing/retrying (queue time, reported separately from active time)
 
     def __post_init__(self):
@@ -73,18 +88,28 @@ class Client:
         self.ledger.parent.mkdir(parents=True, exist_ok=True)
         self.trace = self.run_dir / "calls.jsonl"
         today = date.today().isoformat()
-        self._spent = sum(json.loads(l)["tokens"] for l in open(self.ledger)
-                          if json.loads(l)["day"] == today) if self.ledger.exists() else 0
+        if self.ledger.exists():
+            for line in open(self.ledger):
+                rec = json.loads(line)
+                if rec["day"] == today:
+                    prov = rec.get("provider", "groq")      # rows written before Cloudflare was added have no provider
+                    self._spent += rec["tokens"]
+                    self._units[prov] = self._units.get(prov, 0) + rec.get("units", rec["tokens"])
 
     # ---- budget -------------------------------------------------------------------------
-    def daily_cap(self) -> int:
+    def daily_cap(self, provider: str = "groq") -> int:
         b = self.cfg["budget"]
+        if provider == "cloudflare":
+            return int(os.environ.get("SECUREAGENT_CLOUDFLARE_DAILY_CAP") or b["cloudflare_daily_neurons"])
         override = os.environ.get("SECUREAGENT_DAILY_CAP")      # explicit per-session override (default config stays conservative)
         return int(override) if override else int(b["absolute_daily_tokens"])
 
     def _reserve(self, model: str, est: int):
-        if self.enforce_cap and self._spent + est > self.daily_cap():
-            raise QuotaExhausted(f"daily budget {self.daily_cap()} tokens would be exceeded (spent {self._spent})")
+        prov = provider_for(model, self.provider)
+        est_units = int(est * NEURONS_PER_TOKEN) + 1 if prov == "cloudflare" else est
+        if self.enforce_cap and self._units.get(prov, 0) + est_units > self.daily_cap(prov):
+            unit = "Neurons" if prov == "cloudflare" else "tokens"
+            raise QuotaExhausted(f"daily {prov} budget {self.daily_cap(prov)} {unit} would be exceeded (spent {self._units.get(prov, 0)})")
         if self.provider == "mock" and not self.enforce_cap:
             return                       # mock tokens are estimates: evaluation runs do not simulate rate-limit sleeping
         tpm = self.cfg["limits"][model]["tpm"]
@@ -110,14 +135,18 @@ class Client:
             if extra:
                 raise NotImplementedError("the mock provider has no tool calling; use a scripted LLM element for offline runs")
             res = self._mock(messages, model)
+        elif provider_for(model) == "cloudflare":
+            res = self._cloudflare(messages, model, max_tokens, json_mode, extra)
         else:
             res = self._groq(messages, model, max_tokens, json_mode, extra)
         used = res.prompt_tokens + res.completion_tokens
+        units = res.neurons if res.provider == "cloudflare" else used
         self._spent += used
+        self._units[res.provider] = self._units.get(res.provider, 0) + units
         w = self._minute.get(model)
         if w:                       # (mock evaluation runs skip pacing, so there may be no window)
             w[-1] = (w[-1][0], used)  # reconcile reservation with actual usage
-        rec = {"ts": time.time(), "day": date.today().isoformat(), "tokens": used}
+        rec = {"ts": time.time(), "day": date.today().isoformat(), "tokens": used, "provider": res.provider, "units": units}
         with open(self.ledger, "a") as f:
             f.write(json.dumps(rec) + "\n")
         with open(self.trace, "a") as f:
@@ -136,15 +165,31 @@ class Client:
         body = {"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0}
         if self.cfg.get("reasoning_effort") and "qwen" in model:
             body["reasoning_effort"] = self.cfg["reasoning_effort"]
+        return self._post_chat(URL, {"Authorization": f"Bearer {key}"}, "groq", body, messages, model, json_mode, extra)
+
+    def _cloudflare(self, messages, model, max_tokens, json_mode, extra=None) -> Result:
+        """Cloudflare Workers AI through its OpenAI-compatible route. A Global API Key (`cfk_...`) needs the account email
+        as well; a scoped API token is sent as a Bearer token. The account id comes from the environment, never from the repo."""
+        account, key, email = os.environ.get("CLOUDFLARE_ACCOUNT_ID"), os.environ.get("CLOUDFLARE_API_TOKEN"), os.environ.get("CLOUDFLARE_EMAIL")
+        if not (account and key):
+            raise RuntimeError("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN not set (put them in the git-ignored .env)")
+        headers = {"X-Auth-Email": email, "X-Auth-Key": key} if key.startswith("cfk_") and email else {"Authorization": f"Bearer {key}"}
+        body = {"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0}
+        if self.cfg.get("reasoning_effort") == "none" and "qwen" in model:
+            body["chat_template_kwargs"] = {"enable_thinking": False}     # Cloudflare's way to switch qwen's thinking off ("reasoning_effort" is rejected with a 400)
+        return self._post_chat(CLOUDFLARE_URL.format(account=account), headers, "cloudflare", body, messages, model, json_mode, extra)
+
+    def _post_chat(self, url, auth_headers, provider, body, messages, model, json_mode, extra) -> Result:
+        """One OpenAI-style chat call with the shared retry rules. Returns a Result tagged with the provider."""
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         if extra:
             body.update(extra)
         r = self.cfg["retry"]
-        waited, t0_all = 0.0, time.monotonic()
+        waited = 0.0
         for attempt in range(1, r["max_attempts"] + 1):
-            req = urllib.request.Request(URL, json.dumps(body).encode(), {
-                "Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "secureagent-rag/0.1"})
+            req = urllib.request.Request(url, json.dumps(body).encode(), {
+                **auth_headers, "Content-Type": "application/json", "User-Agent": "secureagent-rag/0.1"})
             t0 = time.monotonic()
             try:
                 with urllib.request.urlopen(req, timeout=60) as resp:
@@ -153,12 +198,16 @@ class Client:
                 u = data["usage"]
                 msg_out = data["choices"][0]["message"]
                 return Result(msg_out.get("content") or "", model, u["prompt_tokens"], u["completion_tokens"],
-                              time.monotonic() - t0, waited, attempt, "groq", rid, raw=msg_out if extra else None)
+                              time.monotonic() - t0, waited, attempt, provider, rid, raw=msg_out if extra else None,
+                              neurons=math.ceil(u.get("neurons", 0)) if provider == "cloudflare" else 0)
             except urllib.error.HTTPError as e:
                 msg = redact_api_secrets(e.read().decode()[:300])
-                if e.code == 429 and "per day" in msg.lower():
+                low = msg.lower()
+                if e.code == 429 and "per day" in low:
                     raise QuotaExhausted(msg)
-                if e.code == 400 and any(m in msg.lower() for m in _JSON_FAILURES):
+                if provider == "cloudflare" and ("daily free allocation" in low or "neurons" in low and "daily" in low):
+                    raise QuotaExhausted(msg)                           # Cloudflare's free allowance (10,000 Neurons a day) is used up
+                if e.code == 400 and any(m in low for m in _JSON_FAILURES):
                     if attempt < min(r["max_attempts"], 3):
                         time.sleep(1.0); waited += 1.0; self.wait_s += 1.0   # transient model failure in JSON mode: retry (bounded, 'attempts' is logged)
                         body["temperature"] = 0.2                            # temperature 0 could reproduce the identical invalid output
@@ -166,7 +215,7 @@ class Client:
                     # still failing: the MODEL could not produce valid JSON. Return empty output (strict parsers reject it: workers abstain,
                     # guards fail closed) instead of crashing the episode; tokens are estimated because the provider reports none.
                     est = estimate_tokens(json.dumps(messages))
-                    return Result("", model, est, 0, time.monotonic() - t0, waited, attempt, "groq", "", "json_generation_failed")
+                    return Result("", model, est, 0, time.monotonic() - t0, waited, attempt, provider, "", "json_generation_failed")
                 if e.code in (429, 500, 502, 503) and attempt < r["max_attempts"]:
                     ra = e.headers.get("retry-after")
                     delay = float(ra) if ra else min(r["max_seconds"], r["base_seconds"] * 2 ** (attempt - 1))

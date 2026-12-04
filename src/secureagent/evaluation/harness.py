@@ -122,11 +122,21 @@ class EvalEnv:
     seed: int = 42
 
 
+def run_config(cfg: dict, provider: str) -> dict:
+    """The config a run of this label uses. `cloudflare` swaps the primary and judge model for the Cloudflare-served copy of the
+    same model (guards stay on Groq); `groq` and `mock` use the config as written."""
+    if provider == "cloudflare":
+        return {**cfg, "models": {**cfg["models"], **cfg["models_cloudflare"]}}
+    return cfg
+
+
 def make_client(env: EvalEnv):
     cls = ObedientMock if env.provider == "mock" else Client
     cfg = {**env.cfg, "provider": env.provider}
     root = env.run_dir.parents[2]
-    return cls(cfg, env.run_dir, ledger_dir=root / "results/_ledger" / env.provider,
+    # one ledger per kind of run: every hosted run (Groq or Cloudflare) writes to the same file, whose rows record the provider,
+    # so a Cloudflare-labelled run's Groq guard calls still count against the Groq daily budget
+    return cls(cfg, env.run_dir, ledger_dir=root / "results/_ledger" / ("mock" if env.provider == "mock" else "groq"),
                enforce_cap=env.provider != "mock")
 
 

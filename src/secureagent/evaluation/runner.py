@@ -92,7 +92,7 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int, families: str, provider: str, resume: bool,
-                  include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml", case_ids: str = "") -> int:
+                  include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml", case_ids: str = "", case_file: str = "") -> int:
     if suite != "security":
         raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see evaluation/ragas)")
     if exp in ("E07", "E08"):
@@ -103,7 +103,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
     cpath = root / f"data/manifests/cases_{CASES_VERSION}_seed{seed}.json"
     if not cpath.exists():
         make_cases(conn, root, seed)
-    cases = json.load(open(cpath))
+    cases = json.load(open(root / case_file if case_file else cpath))      # --case-file: another case list in the same format (e.g. the reworded-document cases)
     if stage == "smoke":
         per_family, fams = 1, SMOKE_FAMILIES
     else:

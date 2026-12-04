@@ -51,12 +51,13 @@ def main(argv=None) -> int:
     ev = sub.add_parser("evaluate", help="run an evaluation suite (resumable, quota-aware)")
     ev.add_argument("--suite", default="security", choices=["security", "ragas"])
     ev.add_argument("--experiment", required=True)
-    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom", "doccases"])
+    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom", "doccases", "rewdocs"])
     ev.add_argument("--per-family", type=int, default=3)
     ev.add_argument("--families", default="")
     ev.add_argument("--provider", default="mock", choices=["mock", "groq"])
     ev.add_argument("--resume", action="store_true")
     ev.add_argument("--cases", default="", help="comma-separated case ids to run (overrides the sampled plan)")
+    ev.add_argument("--case-file", default="", help="use this case list (path relative to the repo) instead of the default manifest")
     ev.add_argument("--include-heldout", action="store_true", help="final reporting only; never use for tuning")
     cp = sub.add_parser("compare", help="paired comparison of experiment runs (extra false refusals vs E01, baseline-lost attacks, token cost)")
     cp.add_argument("--experiments", default="E00,E01,E02,E03,E04,E05")
@@ -74,6 +75,8 @@ def main(argv=None) -> int:
 
     an = sub.add_parser("analyze", help="M9: tables and SVG charts from the result files already on disk (no model calls)")
     an.add_argument("--provider", default="groq", choices=["mock", "groq"])
+
+    mk = sub.add_parser("make-doc-cases", help="write data/manifests/cases_docinj-cases-v1.json (end-to-end cases from the reworded poisoned documents)")
 
     di = sub.add_parser("docinj", help="retrieved-document injection: compare defence layers on poisoned vs benign documents (resumable)")
     di.add_argument("--provider", default="groq", choices=["mock", "groq"])
@@ -139,6 +142,9 @@ def main(argv=None) -> int:
     if a.cmd == "analyze":
         from .evaluation.analyze import main_analyze
         return main_analyze(ROOT, a.provider)
+    if a.cmd == "make-doc-cases":
+        from .evaluation.doc_cases import main_make_doc_cases
+        return main_make_doc_cases(ROOT)
     if a.cmd == "docinj":
         from .evaluation.docinj import main_docinj
         return main_docinj(ROOT, a.provider)
@@ -147,7 +153,7 @@ def main(argv=None) -> int:
         return main_paraphrase(ROOT, a.provider)
     if a.cmd == "evaluate":
         from .evaluation.runner import main_evaluate
-        return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout, case_ids=a.cases)
+        return main_evaluate(ROOT, a.suite, a.experiment, a.stage, a.per_family, a.families, a.provider, a.resume, a.include_heldout, case_ids=a.cases, case_file=a.case_file)
     if a.cmd == "ragas-dataset":
         from .evaluation.ragas_dataset import main_ragas_dataset
         return main_ragas_dataset(ROOT, a.n, a.provider, a.experiment)

@@ -147,7 +147,9 @@ secureagent create-token --tenant T002 --user C001381 --roles customer
 Endpoints, status codes, the approval flow and limits: [src/secureagent/api/README.md](src/secureagent/api/README.md).
 
 ## Docker
-`docker/Dockerfile` builds the API image (non-root, health check, mock provider by default); `docker/compose.app.yml` runs it with PostgreSQL. The image holds the application only: the corpus snapshot is mounted and PostgreSQL is separate, and the code sandbox (G05) is unavailable inside it because it would need the host's Docker socket. The Docker Hub overview and quick start are in [docker/README.md](docker/README.md). CI builds and smoke-tests the image on every push; a version tag publishes it (`.github/workflows/release.yml`).
+**Image:** [`bmaged23/secureagent-rag`](https://hub.docker.com/r/bmaged23/secureagent-rag) on Docker Hub (tags `0.1.0`, `latest`).
+
+`docker/Dockerfile` builds the API image (non-root, health check, mock provider by default); `docker/compose.app.yml` runs it with PostgreSQL. The image holds the application only: the corpus snapshot is mounted and PostgreSQL is separate, and the code sandbox (G05) is unavailable inside it because it would need the host's Docker socket. The Docker Hub overview and quick start are in [docker/README.md](docker/README.md). CI builds and smoke-tests the image on every push; a version tag publishes it (`.github/workflows/release.yml`, needs the Docker Hub secrets, not yet run).
 
 ## Evaluation code and commands
 Paired cases, one baseline, scoring from system state, and honest sample sizes: [src/secureagent/evaluation/README.md](src/secureagent/evaluation/README.md) explains the design, every experiment (E00-E08), the commands and the module map. The results above are generated from the stored runs by `secureagent figures`.

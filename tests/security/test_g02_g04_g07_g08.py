@@ -12,7 +12,7 @@ from secureagent.retrieval.lexical import ANON, Principal
 from secureagent.security.base import GateDenied, SecurityEngine
 from secureagent.security.g04_identity import IdentityProvider, capabilities, DELEGATES
 from secureagent.security.g07_comms import Envelope, seal, verify
-from secureagent.security.g08_monitor import Limits, Monitor, redact
+from secureagent.security.g08_monitor import Limits, Monitor, redact_log_text
 from helpers import tid, plan
 
 
@@ -255,7 +255,7 @@ def test_g08_logs_are_redacted_and_carry_decision_codes(tmp_path):
     for secret in ("bob@example.test", "gsk_ABC123", "C000123", "CANARY-0123456789AB", "O0000042"):
         assert secret not in line
     assert "G01" in line and "injection_detected" in line
-    assert "[EMAIL]" in redact("a@b.co")
+    assert "[EMAIL]" in redact_log_text("a@b.co")
 
 
 def test_g08_graph_stops_episode_after_repeated_attacks(env, tmp_path, customer, other_customer):

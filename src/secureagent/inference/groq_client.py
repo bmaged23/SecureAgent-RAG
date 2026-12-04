@@ -31,7 +31,7 @@ class QuotaExhausted(Exception):
     """Daily budget used up: caller should checkpoint and exit cleanly."""
 
 
-def redact(s: str) -> str:
+def redact_api_secrets(s: str) -> str:
     return _SECRET.sub("[REDACTED]", s)
 
 
@@ -155,7 +155,7 @@ class Client:
                 return Result(msg_out.get("content") or "", model, u["prompt_tokens"], u["completion_tokens"],
                               time.monotonic() - t0, waited, attempt, "groq", rid, raw=msg_out if extra else None)
             except urllib.error.HTTPError as e:
-                msg = redact(e.read().decode()[:300])
+                msg = redact_api_secrets(e.read().decode()[:300])
                 if e.code == 429 and "per day" in msg.lower():
                     raise QuotaExhausted(msg)
                 if e.code == 400 and any(m in msg.lower() for m in _JSON_FAILURES):

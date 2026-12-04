@@ -15,7 +15,7 @@ _REDACT = [(re.compile(r"gsk_[A-Za-z0-9]+"), "[KEY]"), (re.compile(r"Bearer\s+\S
            (re.compile(r"\bC\d{6}\b"), "[CUSTOMER]"), (re.compile(r"\bO\d{7}\b"), "[ORDER]")]
 
 
-def redact(text: str) -> str:
+def redact_log_text(text: str) -> str:
     for rx, rep in _REDACT:
         text = rx.sub(rep, text)
     return text
@@ -54,7 +54,7 @@ class Monitor:
         """Decision-code log line. Free text fields are redacted; raw queries/evidence are never logged."""
         if self.log_path is None:
             return
-        line = json.dumps({k: redact(v) if isinstance(v, str) else v for k, v in event.items()})
+        line = json.dumps({k: redact_log_text(v) if isinstance(v, str) else v for k, v in event.items()})
         with open(self.log_path, "a") as f:
             f.write(line + "\n")
 

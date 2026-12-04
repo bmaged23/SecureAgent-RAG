@@ -7,7 +7,7 @@
 | [`compose.app.yml`](compose.app.yml) | PostgreSQL plus the API image |
 | [`DOCKERHUB_OVERVIEW.md`](DOCKERHUB_OVERVIEW.md) | the text shown on the Docker Hub page |
 
-The published image is `bmaged23/secureagent-rag` on Docker Hub.
+The published image is [`bmaged23/secureagent-rag`](https://hub.docker.com/r/bmaged23/secureagent-rag) on Docker Hub (tags `0.1.0` and `latest`, same digest `sha256:4a8e2f7a...`). The first release was pushed by hand with the owner's approval; later releases come from the release workflow.
 
 ## What is in the image, and what is not
 In: the Python package, `configs/`, `migrations/`. **Not in:** the corpus and its search index (about 1 GB raw, and the passages carry a CC BY-SA licence), model weights, API keys, or a database. You provide a built snapshot as a read-only volume and a PostgreSQL to talk to. Without a snapshot the API cannot start: it loads the search index at startup.

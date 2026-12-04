@@ -4,13 +4,13 @@ import pytest
 import yaml
 
 from secureagent.baseline.single_agent import build_messages, contains, f1
-from secureagent.inference.groq_client import Client, QuotaExhausted, redact
+from secureagent.inference.groq_client import Client, QuotaExhausted, redact_api_secrets
 
 CFG = yaml.safe_load(open("configs/default.yaml"))
 
 
 def test_redact_hides_keys():
-    assert "gsk_abc123" not in redact("auth gsk_abc123 failed, Bearer xyz")
+    assert "gsk_abc123" not in redact_api_secrets("auth gsk_abc123 failed, Bearer xyz")
 
 
 def test_mock_provider_labelled_and_logged(tmp_path):

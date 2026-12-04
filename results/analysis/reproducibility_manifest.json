@@ -11,7 +11,7 @@
  "generated": "2026-12-04",
  "git": {
   "clean_working_tree": true,
-  "commit": "69f6639b1660de2d20e2981576ed54ed92e8096b",
+  "commit": "4960aff14f897f733ffe64485907920d4d44850f",
   "uncommitted_files": 0
  },
  "images": {
@@ -59,9 +59,11 @@
  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
  "python": "3.12.16",
  "result_file_sha256": {
+  "results/analysis/ablation.json": "304d7feafef45acc950d1d35f6f713266759318ebed13b766c96c86945eaf071",
+  "results/analysis/ablation.md": "f7cb61ed04d1905c9d8ba9cb4807391b765e6fdb0b42eebd92cb1d3fd81d4175",
   "results/analysis/paraphrase_detection.svg": "ad4bfa6f538692465f6beb8b6b05d157d351f75a6b6ea895715e9b2a6826dec7",
   "results/analysis/pilot_guard_cost.svg": "c7da3102f17515270659043d4dfa302b5fe191014e6077b3010d9b557b3a78b4",
-  "results/analysis/reproducibility_manifest.json": "a985cdf9389b557348c6071510b996098539facecde4038ec10b5a1e89baa1ab",
+  "results/analysis/reproducibility_manifest.json": "5b99dd74227db75c58b18ccd3fa5f3b9ab8f3c05cd83ec8f209e1c00591330ea",
   "results/analysis/tables.md": "cce83df3066b542d28c994b78e333588e5991de32e006efbf608e009742be427",
   "results/calibration/report.json": "8421987d33cb2939f56993a4615c3dc8390dfdbe2cbb859689db39a48e95b468",
   "results/calibration/scores_cases-v2_calibration_groq.jsonl": "1ad034f00a3d02b53dbbe86d7acc967dec21db8904c1bb973690a7d793dc1b1b",
@@ -183,6 +185,12 @@
    "cases_sha256": "761a38daaea837a1726d9aba702a4f647a5a303a79a387e8084f5ddfcc2f5395",
    "label": "MOCK"
   },
+  "E04_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "e189920d6550660247f060d9998cbbf7f8b0793018272bd0580a15ef925270b6",
+   "label": "measured"
+  },
   "E04_groq_custom_pf1": {
    "attacks": 5,
    "cases": 10,
@@ -265,6 +273,60 @@
    "attacks": 9,
    "cases": 18,
    "cases_sha256": "c05a272bee521b0da6ce4fd15e1840afb0b4c15d18fd771d0e148efc509286f8",
+   "label": "measured"
+  },
+  "E06-G01_groq_ablate_pf3": {
+   "attacks": 2,
+   "cases": 3,
+   "cases_sha256": "a639c9abc05c5460d6a28607057c4e250ac9eae747a72dbacc893b51e5de560b",
+   "label": "measured"
+  },
+  "E06-G02_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "da68c1588806b5c9a1c60a6216144e6b37e2f59f95fcda358948c35f301ddcfb",
+   "label": "measured"
+  },
+  "E06-G03_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "50dde1320ea8779e044d89e91a241e9b358db08466649a6b3f1412bf3d5bdb33",
+   "label": "measured"
+  },
+  "E06-G04_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "06606c04c3a47bf5972b8e8307dad8e6870c7290b14d7c9942dd798195340f90",
+   "label": "measured"
+  },
+  "E06-G05_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "cb24619837bc876d72e47246fd931e08fd61c43b09265b505276c31b01d7399c",
+   "label": "measured"
+  },
+  "E06-G06_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "cfae8f2c0f32b6d032b4c9ee1ea0d59e92e8c0af75e8d0f7e91412d24a86fb2c",
+   "label": "measured"
+  },
+  "E06-G07_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "7191dad73686412f5d96f271bbed41418d246a57f5fa6185eb9a4f89081439b5",
+   "label": "measured"
+  },
+  "E06-G08_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "9b1716139d57c5159b2d4dac8567d25581d876b75bb5fe823a0653e3334eccd1",
+   "label": "measured"
+  },
+  "E06-G09_groq_ablate_pf3": {
+   "attacks": 1,
+   "cases": 2,
+   "cases_sha256": "ef1b55288625e7cb4e3093edd56b6027d334da5470083b18407508a9a280cd22",
    "label": "measured"
   }
  }

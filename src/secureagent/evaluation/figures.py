@@ -252,6 +252,9 @@ def main_figures(root: Path, provider: str = "groq") -> int:
     if di.exists():
         (img / "docinj_defences.svg").write_text(docinj_chart(json.load(open(di)))[0])
         wrote.append("docinj_defences.svg")
+    from .pipeline_page import page_html
+    (root / "docs" / "pipeline.html").write_text(page_html())
+    wrote.append("../pipeline.html")
     rd = root / "README.md"
     rd.write_text(splice(rd.read_text(), results_block(root, provider)))
     print("wrote docs/img/" + ", docs/img/".join(wrote) + "; README results section refreshed")

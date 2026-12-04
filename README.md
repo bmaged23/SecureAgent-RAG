@@ -2,6 +2,8 @@
 
 ![One request through the nine controls (animated)](docs/img/pipeline.svg)
 
+**Clickable version:** after cloning, open [`docs/pipeline.html`](docs/pipeline.html) in a browser. Click any box to see what that control does, and send an illustrative benign request, injection attack, poisoned document, cross-customer request or refund through the flow. (GitHub shows the file as source, not as a page, unless GitHub Pages is switched on for `docs/`.)
+
 A multi-agent customer-support RAG system (LangGraph) built to **measure** what nine security controls buy, and what they cost, in attack success, false refusals, tokens and latency. Hosted inference only (Groq), BM25 retrieval by default, fully synthetic data.
 
 > **Research prototype. Every result here comes from small samples** (the largest security comparison has 9 attacks per configuration; the paraphrase set has 44 attacks). Treat the numbers as pilots with wide confidence intervals, not as estimates of real-world rates. Mock runs are always labelled MOCK. See [What is not done](#what-is-not-done).

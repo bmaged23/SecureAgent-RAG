@@ -70,3 +70,17 @@ def test_pipeline_flow_is_black_and_starts_with_nothing_moving_on_screen():
     assert "#111111" in svg and "stroke-dashoffset" in svg and 'marker-end="url(#ah)"' in svg
     assert "#f47230" not in svg and "#00b894" not in svg           # no orange/aqua flow colours any more
     assert svg.count('opacity="0"') >= 5                            # dots and the block badge are hidden until their moment
+
+
+def test_clickable_page_is_self_contained_and_every_scenario_route_exists():
+    from secureagent.evaluation import pipeline_page as P
+    html = P.page_html()
+    assert "Content-Security-Policy" in html and "default-src 'none'" in html
+    urls = [u for u in __import__("re").findall(r"https?://[^\s\"')]+", html) if "www.w3.org" not in u]
+    assert urls == [], urls                                        # no external requests of any kind
+    for key, sc in P.SCENARIOS.items():
+        assert all(n in P.NODES for n in sc["path"]), key
+        for a, b in zip(sc["path"], sc["path"][1:]):
+            assert f"{a}>{b}" in P.EDGES, (key, a, b)             # the dot can travel every step
+        assert sc["kind"] in ("ok", "block", "wait") and sc["note"]
+    assert "</script><script" not in html and html.count("<script>") == 1

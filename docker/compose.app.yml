@@ -1,0 +1,37 @@
+# The API plus its database. Needs a built corpus snapshot in ../data/build (see docker/README.md).
+#   docker compose -f docker/compose.app.yml up --build
+# Local development passwords only: change them before exposing anything beyond localhost.
+name: secureagent
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: secureagent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secureagent_dev}
+      POSTGRES_DB: secureagent
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    shm_size: 512mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U secureagent -d secureagent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: { context: .., dockerfile: docker/Dockerfile }
+    image: bmaged23/secureagent-rag:0.1.0
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      SECUREAGENT_DSN: postgresql://secureagent:${POSTGRES_PASSWORD:-secureagent_dev}@postgres:5432/secureagent
+      SECUREAGENT_RT_DSN: postgresql://app_runtime:app_runtime_dev@postgres:5432/secureagent
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    volumes:
+      - ../data/build:/app/data/build:ro
+      - api-results:/app/results
+    ports: ["127.0.0.1:8000:8000"]
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000", "--size", "${SECUREAGENT_SIZE:-10000}", "--provider", "${SECUREAGENT_PROVIDER:-mock}"]
+
+volumes:
+  pgdata:
+  api-results:

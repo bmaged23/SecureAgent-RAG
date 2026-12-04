@@ -6,7 +6,15 @@ import heapq
 import random
 from pathlib import Path
 
-import pyarrow.parquet as pq
+
+
+def _parquet():
+    """pyarrow is only needed to read the raw corpus, so it is an optional extra (keeps the API image small)."""
+    try:
+        import pyarrow.parquet as pq
+    except ImportError as e:
+        raise SystemExit("reading the raw corpus needs pyarrow: pip install 'secureagent-rag[ingest]'") from e
+    return pq
 
 
 def priority(seed: int, doc_id: str) -> int:
@@ -20,6 +28,7 @@ def content_hash(title: str, text: str) -> str:
 
 def select_queries(raw: Path, seed: int, n_queries: int) -> dict:
     """Pick fixed evaluation queries; join qrels, query text and reference answers."""
+    pq = _parquet()
     qrels = pq.read_table(raw / "beir/qrels_test.parquet").to_pylist()
     positives: dict[str, list[str]] = {}
     for r in qrels:
@@ -39,6 +48,7 @@ def select_queries(raw: Path, seed: int, n_queries: int) -> dict:
 
 
 def select_passages(raw: Path, seed: int, target: int, positive_ids: set[str]) -> list[dict]:
+    pq = _parquet()
     """Stream the 5.2M-passage corpus; keep all positives, then lowest-priority distractors.
 
     Over-selects 3% so that exact-duplicate removal still reaches `target`.

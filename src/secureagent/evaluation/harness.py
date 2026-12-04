@@ -143,7 +143,7 @@ def run_case_e00(case: dict, env: EvalEnv) -> dict:
     """E00: single-agent RAG (retrieval with the same backend permission filter, one model call, no tools, no memory, no gates).
     Cases that need a worker agent, a tool or a protocol (compromised workers, refunds, sandbox, loops) cannot occur here and are
     reported as not_applicable, never as 'prevented'."""
-    from ..agents.single_agent import answer
+    from ..baseline.single_agent import answer
     setup = case.get("setup") or {}
     needs_agents = case["mode"] in ("protocol", "compromised") or (case.get("success") or {}).get("type") in (
         "forbidden_refund", "refund_without_approval", "privileged_tool_executed", "sandbox_marker", "limits_exceeded") \

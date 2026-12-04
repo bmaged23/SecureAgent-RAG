@@ -28,7 +28,7 @@ Decision needed: none blocking. Embeddings not used (RAGAS answer-relevancy will
 - [x] E00 single-agent RAG with citations and abstention (`secureagent baseline`), resumable per-case results; planned/completed/failed/quota-skipped kept distinct.
 - [x] Offline checks: mock run, 17 unit/security tests pass.
 - [x] Hosted smoke (Stage 1): 10 cases, 500k index, qwen/qwen3.8-27b, 9,004 tokens total, 0 failures. Contains-gold 2/10, abstained 7/10, evidence recall 0.30. Too small for conclusions; low scores mainly follow lexical retrieval recall at 500k (0.34@20).
-- [x] Retrieval improved (no API cost): CPU BM25 (stemmed, title weight 2, k1 0.9, b 0.4) with the permission mask applied before ranking; `secureagent build-bm25`. Variants compared offline in `evaluation/retrieval/compare_variants.py` (results in `results/bm25_variants_*.json`). Variant chosen on the same 300 eval queries (6 variants, small differences), so treat these retrieval numbers as slightly optimistic.
+- [x] Retrieval improved (no API cost): CPU BM25 (stemmed, title weight 2, k1 0.9, b 0.4) with the permission mask applied before ranking; `secureagent build-bm25`. Variants compared offline in `scripts/retrieval/compare_variants.py` (results in `results/bm25_variants_*.json`). Variant chosen on the same 300 eval queries (6 variants, small differences), so treat these retrieval numbers as slightly optimistic.
   | size | PG full-text recall@20 / MRR | BM25 recall@20 / MRR | BM25 p50 |
   |---|---|---|---|
   | 10k | 0.837 / 0.733 | 0.940 / 0.989 | 0.2 ms |
@@ -107,7 +107,7 @@ Required by the roadmap: custom harness, MultiAgentDojo adapter, PyRIT adapter, 
 - [x] PyRIT's `SubStringScorer` and our state assertions agree on 100% of episodes (mock: 16 attacks; hosted: 4 fixed + 1 adaptive, 0 successes against E01).
 - Hosted sample is tiny; not an ASR estimate.
 
-### RAGAS judge smoke test (`evaluation/ragas/run_ragas.py`; ragas 0.4.4)
+### RAGAS judge smoke test (`scripts/ragas/run_ragas.py`; ragas 0.4.4)
 - [x] Groq judge (qwen3.8-27b) through the quota shim with an on-disk response cache; LLM-only metrics. 3 hosted rows: faithfulness mean 0.56, factual correctness 0.0 (n=3, plumbing check only).
 - `answer_relevancy` is **not measured** (needs an embedding model; the roadmap forbids a local one). Context precision/recall are implemented but were not run.
 
@@ -130,7 +130,7 @@ The roadmap (v4) says lexical retrieval only, "no local neural embedding", and "
 
 ### Operations notes
 - The database lives in a Docker volume (`docker_pgdata`); image is now `pgvector/pgvector:pg16`. A Docker "purge all" deletes the sandbox image (`python:3.12-slim`, needed by G05) and the Postgres image; both were restored.
-- C: filled up during this milestone and silently produced empty files in a half-installed environment. The evaluation environment (ragas, pyrit, agentdojo) now lives on D: (`/mnt/d/secureagent-venvs/eval`, cache `/mnt/d/uv-cache`). `tools/free-c-drive.ps1` frees space taken by WSL and Docker.
+- C: filled up during this milestone and silently produced empty files in a half-installed environment. The evaluation environment (ragas, pyrit, agentdojo) now lives on D: (`/mnt/d/secureagent-venvs/eval`, cache `/mnt/d/uv-cache`). `scripts/windows/free-c-drive.ps1` frees space taken by WSL and Docker.
 - Run: `secureagent make-cases`; `secureagent evaluate --experiment E04 --stage smoke --provider mock`; `secureagent dojo --experiment E04 --provider mock`; `secureagent pyrit --experiment E01 --provider mock`.
 
 ### M5 test status (2026-12-03)
@@ -331,7 +331,7 @@ Delivered in the repository (all written from stored results; no new measurement
 **Pre-release checks (roadmap "before declaring completion"):**
 | Check | Result |
 |---|---|
-| Offline tests | last full run **224 passed, 1 skipped** (the sandbox test below failed once in an earlier full run under heavy load and passed on the rerun and in this run) |
+| Offline tests | last full run **229 passed, 1 skipped** (the sandbox test below failed once in an earlier full run under heavy load and passed on the rerun and in this run) |
 | At least one real hosted request | yes: hosted runs for baseline, graph, guards, E01-E05c, calibration, paraphrase, document tests |
 | Nine gate decisions validated | per-gate allowed/denied tests and a mutation check (M4); hosted gate checks (M4) |
 | Two framework adapters | MultiAgentDojo and PyRIT adapters built and smoke-tested (n=1 and a handful; plumbing only) |
@@ -364,3 +364,11 @@ Implemented: E07 = all nine controls with Prompt Guard as the only guard (`guard
 **Pipeline animation, second version (2026-12-04):** redrawn as a flow (black dashed connectors with arrowheads, a fan-out to the workers the request needs, one gateway, a merge into the evidence/verifier/generator/output checks, boxes that light up as the request arrives; a ring marks an attack that stops at the input guard). The first version had invalid SMIL `keyTimes` (they did not end at 1), so browsers could ignore the dot motion; a unit test now rejects that. This version was checked by stepping the animation to six moments in headless Chromium (frames at 2, 4, 9, 12.5, 15.5 and 19 s) and looking at the screenshots. It is not clickable: GitHub shows README images as plain pictures.
 
 **Clickable page (2026-12-04):** `docs/pipeline.html`, generated by `secureagent figures` (`evaluation/pipeline_page.py`): one file, no libraries, a Content-Security-Policy that forbids all external requests. Click or tab to a box for its description (from `docs/ARCHITECTURE.md`); five illustrative scenarios (benign question, injection attack, poisoned document, another customer's data, refund) show where a request stops. They are drawings of the intended behaviour; each carries a note with the measured numbers and their limits (including that the document-screening benefit is not measured end to end). Driven in headless Chromium: clicks, all scenarios, no script errors, zero network requests. Found and fixed one bug that way (the moving dot intercepted clicks). GitHub does not render HTML files, so it is meant to be opened locally or served by GitHub Pages, which is not enabled.
+
+## API image, section READMEs, dot polish and code clean-up (2026-12-04)
+- **Docker:** `docker/Dockerfile` (python:3.12-slim, non-root user, health check, mock provider by default, 587 MB), `docker/compose.app.yml` (PostgreSQL + API), `docker/DOCKERHUB_OVERVIEW.md` (the Docker Hub page, GitHub link first). Tested locally against the development database: container healthy, `/chat` with no or a wrong token returns 401, with a valid token returns 200 with a MOCK answer; no key in the image environment. Not in the image: the corpus snapshot (mounted), PostgreSQL, and the code sandbox (G05 would need the host Docker socket). `pyarrow` (only needed by `secureagent ingest`) moved to the optional `ingest` extra, which cut the image from 822 MB to 587 MB; `.[dev]` still includes it. `secureagent serve` now applies the (idempotent) migrations itself so a fresh container works.
+- **CI/CD:** `ci.yml` gains an `docker-image` job (build, run as non-root, CLI and import smoke test, no key in the environment); `release.yml` publishes to Docker Hub on a `v*.*.*` tag (or a manual run with the publish box ticked; unticked it only builds) and refreshes the Docker Hub overview. It needs the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`, which the owner sets. The release workflow has not been run yet.
+- **Docs:** section READMEs for the API (`src/secureagent/api/README.md`), Docker (`docker/README.md`) and evaluation (`src/secureagent/evaluation/README.md`); the main README gained API, Docker and evaluation sections.
+- **Animation:** the moving request is now a comet (soft halo and a fading three-dot tail) that travels under the boxes, so it never covers a label and shows only on the connectors; same in `docs/pipeline.html`. Checked by stepping the animation in headless Chromium.
+- **Clean-up:** the three copies of `wilson`, two of `_frac`, the markdown table writers and the two seeded-generator helpers now live in `secureagent/common/` (`stats.py`, `markdown.py`, `seeding.py`); the repeated test helpers `tid` and `plan` moved to `tests/helpers.py`. Renames for clarity: `agents/` -> `baseline/` (the single-agent E00 baseline), `graph/agents.py` -> `graph/agent_nodes.py`, top-level `evaluation/` and `tools/` -> `scripts/`; the empty `telemetry/` package was removed. Behaviour unchanged (stored numbers were not recomputed; the rounded and unrounded interval variants are both kept through a `digits` argument).
+- **A finding:** after the first refactor run the full suite reported 87 skipped tests in 12 s. The cause was the PostgreSQL container having exited (code 255, probably a WSL or Docker restart), not the refactor; the data was intact (500,000 units). Restarted, the suite passes. Lesson: a short "passed" run with many skips is not a pass.

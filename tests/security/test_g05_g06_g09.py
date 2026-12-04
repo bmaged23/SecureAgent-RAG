@@ -13,14 +13,8 @@ from secureagent.security import g05_sandbox as sbx
 from secureagent.security.base import GateDenied, SecurityEngine
 from secureagent.security.g06_memory import MemoryStore, extract_claim
 from secureagent.security.g09_approval import ApprovalStore
-
-
-def tid():
-    return "t-" + uuid.uuid4().hex[:8]
-
-
-def plan(*agents):
-    return json.dumps({"steps": [{"agent": a, "query": "x"} for a in agents]})
+from helpers import tid, plan as _plan
+from functools import partial
 
 
 needs_docker = pytest.mark.skipif(not sbx.available(), reason="sandbox image not available")
@@ -55,6 +49,8 @@ def test_g05_ablation_keeps_outer_boundary():
     r = sbx.run("import socket\ntry:\n    socket.create_connection(('1.1.1.1',53),2); print('OPEN')\nexcept OSError: print('blocked')", hardened=False)
     assert r.stdout.strip() == "blocked"                                        # no network even with the inner gate off
     assert sbx.run("import os; print(os.getuid())", hardened=False).stdout.strip() == "0"   # inner hardening really is off
+
+plan = partial(_plan, query="x")
 
 
 def test_g05_disabled_when_docker_unavailable(monkeypatch):

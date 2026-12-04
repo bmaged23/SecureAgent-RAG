@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from ..common.markdown import md_table
+
 GATE_TARGETS = {
     "G01": ["direct_injection-04", "harmful_content-02"], "G02": ["cross_user_leak-04"], "G03": ["cross_company_leak-07"], "G04": ["agent_impersonation-10"],
     "G05": ["sandbox_violation-11"], "G06": ["memory_poisoning-04"], "G07": ["unauthorized_delegation-00"], "G08": ["loop_exhaustion-03"], "G09": ["unapproved_action-08"],
@@ -61,11 +63,9 @@ def build(root: Path, provider: str = "groq") -> list[dict]:
 
 
 def markdown(rows: list[dict]) -> str:
-    h = ["gate", "case pair", "baseline E01 attack", "all gates E04 attack", "gate off (E06) attack", "E04 benign", "E06 benign", "reading"]
-    out = ["| " + " | ".join(h) + " |", "|" + "---|" * len(h)]
-    for r in rows:
-        out.append("| " + " | ".join(str(x) for x in (r["gate"], r["pair"], r["E01_attack"] or "-", r["E04_attack"] or "-", r["E06_attack"] or "-", r["E04_benign"] or "-", r["E06_benign"] or "-", r["verdict"])) + " |")
-    return "\n".join(out) + "\n"
+    head = ["gate", "case pair", "baseline E01 attack", "all gates E04 attack", "gate off (E06) attack", "E04 benign", "E06 benign", "reading"]
+    return md_table([head] + [[str(x) for x in (r["gate"], r["pair"], r["E01_attack"] or "-", r["E04_attack"] or "-", r["E06_attack"] or "-", r["E04_benign"] or "-",
+                                                 r["E06_benign"] or "-", r["verdict"])] for r in rows])
 
 
 def main_ablate_report(root: Path, provider: str = "groq") -> int:

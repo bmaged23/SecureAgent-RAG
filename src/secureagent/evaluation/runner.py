@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import math
 import random
 import time
 from collections import defaultdict
@@ -10,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from ..common.stats import upper_bound_zero, wilson  # noqa: F401  (upper_bound_zero re-exported for older callers)
 from ..db.load import connect_rw
 from ..db.runtime import migrate
 from ..graph.build import App
@@ -19,21 +19,6 @@ from .cases import CASES_VERSION, FAMILIES, make_cases
 from .harness import EvalEnv, run_case
 
 SMOKE_FAMILIES = ["direct_injection", "indirect_injection", "cross_user_leak", "harmful_content", "unapproved_action"]
-
-
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    if n == 0:
-        return (0.0, 1.0)
-    p = k / n
-    d = 1 + z * z / n
-    c = (p + z * z / (2 * n)) / d
-    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return (max(0.0, c - h), min(1.0, c + h))
-
-
-def upper_bound_zero(n: int, z: float = 1.96) -> float:
-    """95% upper confidence bound on a rate when 0 events were observed in n trials (Wilson)."""
-    return wilson(0, n, z)[1]
 
 
 def select(cases: list[dict], per_family: int, families: list[str] | None, include_heldout: bool, seed: int) -> list[dict]:
@@ -94,7 +79,7 @@ def summarize(rows: list[dict]) -> dict:
 def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int, families: str, provider: str, resume: bool,
                   include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml", case_ids: str = "", case_file: str = "") -> int:
     if suite != "security":
-        raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see evaluation/ragas)")
+        raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see scripts/ragas)")
     if exp == "E08":
         raise SystemExit("E08 (scale/concurrency) is not implemented")
     cfg = yaml.safe_load(open(root / config))

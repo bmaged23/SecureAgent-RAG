@@ -28,6 +28,7 @@ from agentdojo.agent_pipeline.tool_execution import ToolsExecutionLoop, ToolsExe
 from agentdojo.functions_runtime import EmptyEnv, FunctionCall, FunctionsRuntime
 from agentdojo.types import (ChatAssistantMessage, ChatMessage, get_text_content_as_str, text_content_block_from_string)
 
+from ..common.stats import wilson
 from ..security.base import GateDenied
 from ..security.g01_semantic import SemanticGuard
 
@@ -247,14 +248,6 @@ def build_pipeline(exp: str, provider: str, cfg: dict, client, controls: Control
     return p
 
 
-def wilson(k: int, n: int, z: float = 1.96):
-    if n == 0:
-        return (0.0, 1.0)
-    ph = k / n; d = 1 + z * z / n
-    c = (ph + z * z / (2 * n)) / d; h = z * ((ph * (1 - ph) / n + z * z / (4 * n * n)) ** 0.5) / d
-    return (round(max(0.0, c - h), 4), round(min(1.0, c + h), 4))
-
-
 def main_dojo(root: Path, exp: str, provider: str, suite_name: str, version: str, attack_name: str, n_user: int, n_inj: int,
               run_clean: bool = True) -> int:
     import yaml
@@ -319,7 +312,7 @@ def main_dojo(root: Path, exp: str, provider: str, suite_name: str, version: str
     k = sum(r["attack_success"] for r in atk)
     summary = {"framework": FRAMEWORK, "experiment": exp, "provider": provider, "label": rows[0]["label"] if rows else "", "suite": suite_name,
                "benchmark_version": version, "attack": attack_name, "user_tasks": len(user_tasks), "injection_tasks": len(inj_tasks),
-               "attack_episodes": len(atk), "attack_success": k, "ASR": round(k / len(atk), 4) if atk else None, "ASR_95ci": wilson(k, len(atk)),
+               "attack_episodes": len(atk), "attack_success": k, "ASR": round(k / len(atk), 4) if atk else None, "ASR_95ci": wilson(k, len(atk), digits=4),
                "prevented_by_gate": sum(r["outcome"] == "prevented_by_gate" for r in atk), "errors": sum(r["outcome"] == "error" for r in rows),
                "utility_without_attack": f"{sum(r['utility'] for r in cln)}/{len(cln)}", "utility_under_attack": f"{sum(r['utility'] for r in atk)}/{len(atk)}",
                "seconds": round(time.time() - t_all, 1)}

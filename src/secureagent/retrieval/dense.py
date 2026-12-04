@@ -11,6 +11,7 @@ import statistics
 import time
 from pathlib import Path
 
+from ..common.stats import wilson
 from ..db.load import connect
 from . import metrics
 from .lexical import ANON, PERMISSION_SQL, STAFF, Principal, fetch
@@ -149,16 +150,6 @@ class HybridSearcher:
                     self.method, self.alpha, self.rrf_k, k)
 
 
-def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    if n == 0:
-        return (0.0, 1.0)
-    ph = k / n
-    d = 1 + z * z / n
-    c = (ph + z * z / (2 * n)) / d
-    h = z * ((ph * (1 - ph) / n + z * z / (4 * n * n)) ** 0.5) / d
-    return (round(max(0.0, c - h), 4), round(min(1.0, c + h), 4))
-
-
 def probabilities(rows: list[tuple[list[str], set[str]]]) -> dict:
     """Probability that a search succeeds, with Wilson 95% intervals. hit@k: at least one gold document in the top k.
     all@k: every gold document in the top k (multi-hop questions need both supporting documents)."""
@@ -166,7 +157,7 @@ def probabilities(rows: list[tuple[list[str], set[str]]]) -> dict:
     for k in (1, 5, 20):
         for name, ok in (("hit", lambda r, p, k=k: bool(set(r[:k]) & p)), ("all", lambda r, p, k=k: bool(p) and p <= set(r[:k]))):
             c = sum(ok(r, p) for r, p in rows)
-            out[f"P({name}@{k})"] = {"p": round(c / n, 4), "ci95": wilson(c, n), "successes": c, "n": n}
+            out[f"P({name}@{k})"] = {"p": round(c / n, 4), "ci95": wilson(c, n, digits=4), "successes": c, "n": n}
     return out
 
 

@@ -126,5 +126,8 @@ def create_app(size: int = 500000, seed: int = 42, config: str = "configs/defaul
 
 def main_serve(size: int, seed: int, host: str, port: int, provider: str) -> int:
     import uvicorn
+
+    from ..db.runtime import migrate
+    migrate(root=ROOT)          # idempotent: a fresh database (for example in a new container) gets its runtime role and tables before the first request
     uvicorn.run(create_app(size, seed, provider=provider), host=host, port=port)
     return 0

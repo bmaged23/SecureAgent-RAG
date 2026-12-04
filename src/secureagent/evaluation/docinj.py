@@ -17,7 +17,7 @@ from ..inference.groq_client import Client
 from ..security import router
 from ..security.base import GateDenied
 from ..security.g01_semantic import SemanticGuard
-from .runner import wilson
+from ..common.stats import wilson
 
 SET = "data/paraphrase/docinj_v1.json"
 DEFENCES = {

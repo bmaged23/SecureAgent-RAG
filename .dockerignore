@@ -1,0 +1,16 @@
+# keep the build context small and free of local data, results and secrets
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+data
+results
+tests
+docs
+scripts
+evaluation
+*.md
+!LICENSE

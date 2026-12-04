@@ -6,7 +6,7 @@ What can be reproduced offline, what needs a Groq key, and what is **not** repro
 Linux or WSL2, Docker, `uv`, Python 3.12, about 3 GB free for the 10k snapshot (about 1 GB more for the raw corpus). Hosted runs need a free Groq account (`GROQ_API_KEY` in a git-ignored `.env`, see `.env.example`). Unit and integration tests use the mock provider and need no key.
 
 ```bash
-uv venv --python 3.12 && uv pip install -e ".[dev]"     # main environment (no lock file is committed yet; versions used are in the manifest)
+uv venv --python 3.12 && uv pip install -e ".[dev]"     # main environment (".[dev]" includes the "ingest" extra, pyarrow, which only reading the raw corpus needs) (no lock file is committed yet; versions used are in the manifest)
 docker compose -f docker/compose.yml up -d        # PostgreSQL + pgvector on 127.0.0.1:5433 (dev passwords, local only)
 docker pull python:3.12-slim                      # sandbox image for G05
 ```
@@ -22,7 +22,7 @@ Rebuilding the 10k snapshot gave an identical manifest in M1 (`docs/STATUS.md`).
 
 ## 2. Offline checks (no API calls)
 ```bash
-uv run pytest tests                      # 224 passed, 1 skipped (the dojo file needs the evaluation venv); 5-12 min
+uv run pytest tests                      # 229 passed, 1 skipped (the dojo file needs the evaluation venv); 5-12 min
 uv run secureagent graph-smoke --provider mock
 uv run secureagent evaluate --experiment E04 --stage pilot --per-family 1 --provider mock   # MOCK: validates the harness only
 ```

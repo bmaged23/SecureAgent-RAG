@@ -7,10 +7,7 @@ from fastapi.testclient import TestClient
 from conftest import make_ctx
 from secureagent.api.server import create_app, issue_token
 from secureagent.retrieval.lexical import ANON, Principal
-
-
-def tid():
-    return "t-" + uuid.uuid4().hex[:8]
+from helpers import tid
 
 
 @pytest.fixture

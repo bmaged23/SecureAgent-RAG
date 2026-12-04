@@ -18,7 +18,7 @@ from ..retrieval.factory import make_searcher
 from ..retrieval.lexical import ANON
 from ..security.runtime import attach_security
 from .experiments import flags_for
-from ..graph.agents import usable
+from ..graph.agent_nodes import usable
 
 
 def main_ragas_dataset(root: Path, n: int, provider: str, exp: str, seed: int = 42) -> int:

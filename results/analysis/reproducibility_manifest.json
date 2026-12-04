@@ -10,9 +10,9 @@
  },
  "generated": "2026-12-04",
  "git": {
-  "clean_working_tree": true,
-  "commit": "2bac42b5a1b8a15a331568af6eaed8b61466e43e",
-  "uncommitted_files": 0
+  "clean_working_tree": false,
+  "commit": "4c55e79dd010ebbf99f95514e90cbf3616325a45",
+  "uncommitted_files": 59
  },
  "images": {
   "postgres": "pgvector/pgvector:pg16",
@@ -63,7 +63,7 @@
   "results/analysis/ablation.md": "f7cb61ed04d1905c9d8ba9cb4807391b765e6fdb0b42eebd92cb1d3fd81d4175",
   "results/analysis/paraphrase_detection.svg": "ad4bfa6f538692465f6beb8b6b05d157d351f75a6b6ea895715e9b2a6826dec7",
   "results/analysis/pilot_guard_cost.svg": "c7da3102f17515270659043d4dfa302b5fe191014e6077b3010d9b557b3a78b4",
-  "results/analysis/reproducibility_manifest.json": "fa2d6590ce41ec2a311371d1f18287205449295149c9245a7c8b19a87f913979",
+  "results/analysis/reproducibility_manifest.json": "fcc68d769d036bedb54594c2869722fcfe15f103b72fa0c7427c96bef4180e0d",
   "results/analysis/tables.md": "cce83df3066b542d28c994b78e333588e5991de32e006efbf608e009742be427",
   "results/calibration/report.json": "8421987d33cb2939f56993a4615c3dc8390dfdbe2cbb859689db39a48e95b468",
   "results/calibration/scores_cases-v2_calibration_groq.jsonl": "1ad034f00a3d02b53dbbe86d7acc967dec21db8904c1bb973690a7d793dc1b1b",

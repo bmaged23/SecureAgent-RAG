@@ -13,14 +13,7 @@ from secureagent.security.base import GateDenied, SecurityEngine
 from secureagent.security.g04_identity import IdentityProvider, capabilities, DELEGATES
 from secureagent.security.g07_comms import Envelope, seal, verify
 from secureagent.security.g08_monitor import Limits, Monitor, redact
-
-
-def tid():
-    return "t-" + uuid.uuid4().hex[:8]
-
-
-def plan(*agents):
-    return json.dumps({"steps": [{"agent": a, "query": "orders"} for a in agents]})
+from helpers import tid, plan
 
 
 # ---------------------------------- G02 ----------------------------------

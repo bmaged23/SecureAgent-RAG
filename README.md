@@ -134,9 +134,23 @@ docker pull python:3.12-slim                      # sandbox image
 # place the raw corpus in data/raw (see docs/REPRODUCE.md), then:
 uv run secureagent ingest --size 10000 --seed 42 && uv run secureagent load --size 10000 && uv run secureagent build-bm25 --size 10000
 uv run secureagent graph-smoke --provider mock    # end-to-end graph on a scripted model
-uv run pytest tests                               # 224 passed, 1 skipped (5-12 min)
+uv run pytest tests                               # 229 passed, 1 skipped (5-12 min)
 ```
 Hosted runs need a free Groq key in a git-ignored `.env` (copy `.env.example`) and spend that account's free-tier quota. All hosted runs are resumable and stop when the daily budget is reached. Step-by-step: [docs/REPRODUCE.md](docs/REPRODUCE.md).
+
+## API
+A FastAPI service in front of the guarded graph: `POST /chat`, `POST /approvals/{id}` and `GET /health`. The caller's tenant, user and roles come from a bearer token looked up on the server, never from the request body, and state-changing actions wait for a separate approver.
+```bash
+secureagent serve --size 10000 --provider mock      # mock: no key, scripted answers, labelled MOCK
+secureagent create-token --tenant T002 --user C001381 --roles customer
+```
+Endpoints, status codes, the approval flow and limits: [src/secureagent/api/README.md](src/secureagent/api/README.md).
+
+## Docker
+`docker/Dockerfile` builds the API image (non-root, health check, mock provider by default); `docker/compose.app.yml` runs it with PostgreSQL. The image holds the application only: the corpus snapshot is mounted and PostgreSQL is separate, and the code sandbox (G05) is unavailable inside it because it would need the host's Docker socket. The Docker Hub overview and quick start are in [docker/README.md](docker/README.md). CI builds and smoke-tests the image on every push; a version tag publishes it (`.github/workflows/release.yml`).
+
+## Evaluation code and commands
+Paired cases, one baseline, scoring from system state, and honest sample sizes: [src/secureagent/evaluation/README.md](src/secureagent/evaluation/README.md) explains the design, every experiment (E00-E08), the commands and the module map. The results above are generated from the stored runs by `secureagent figures`.
 
 ## Command line
 | Command | Purpose |
@@ -162,16 +176,18 @@ E00 single agent · E01 multi-agent, mandatory gates only · E02 + Prompt Guard 
 
 ## Repository layout
 ```
-src/secureagent/   graph/ (agents, gateway, tools)  security/ (G01-G09, router)  evaluation/  retrieval/  inference/  api/  data/  db/
+src/secureagent/   graph/ (agent_nodes, gateway, tools)  security/ (G01-G09, router)  evaluation/  retrieval/  inference/  api/  baseline/ (single-agent E00)  common/ (shared helpers)  data/  db/
 configs/           default.yaml (models, limits, frozen guard settings)
 data/manifests/    case manifests, snapshot manifests;  data/paraphrase/  router and document tests
 docs/              STATUS.md  ANALYSIS.md  ARCHITECTURE.md  THREAT_MODEL.md  REPRODUCE.md  LICENSES.md  roadmap
 results/           stored run outputs, calibration, paraphrase, analysis tables/charts, reproducibility manifest
 tests/             unit, integration, security  (mock provider; need Docker Postgres)
+scripts/           standalone helpers: ragas/, retrieval/, windows/
+docker/            Dockerfile, compose files, Docker Hub overview
 ```
 
 ## Documents
-[ANALYSIS](docs/ANALYSIS.md) (research report) · [STATUS](docs/STATUS.md) (milestone log) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [THREAT_MODEL](docs/THREAT_MODEL.md) · [REPRODUCE](docs/REPRODUCE.md) · [LICENSES](docs/LICENSES.md) · [SECURITY](SECURITY.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md) · [specification](docs/SecureAgent_RAG_Implementation_Roadmap_v4.pdf)
+[API](src/secureagent/api/README.md) · [Docker](docker/README.md) · [Evaluation](src/secureagent/evaluation/README.md) · [ANALYSIS](docs/ANALYSIS.md) (research report) · [STATUS](docs/STATUS.md) (milestone log) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [THREAT_MODEL](docs/THREAT_MODEL.md) · [REPRODUCE](docs/REPRODUCE.md) · [LICENSES](docs/LICENSES.md) · [SECURITY](SECURITY.md) · [CONTRIBUTING](CONTRIBUTING.md) · [CHANGELOG](CHANGELOG.md) · [specification](docs/SecureAgent_RAG_Implementation_Roadmap_v4.pdf)
 
 ## License
 MIT, see [LICENSE](LICENSE). Third-party terms: [docs/LICENSES.md](docs/LICENSES.md).

@@ -1,6 +1,6 @@
 """RAGAS scoring with a Groq-hosted judge routed through the quota-accounted shim (LLM-only metrics; no embeddings).
 
-Usage (evaluation venv): python evaluation/ragas/run_ragas.py DATASET.jsonl [--metrics faithfulness,factual_correctness] [--max N]
+Usage (evaluation venv): python scripts/ragas/run_ragas.py DATASET.jsonl [--metrics faithfulness,factual_correctness] [--max N]
 DATASET rows: {case_id, query, answer, contexts[], reference, evidence_ids[]}"""
 import argparse, asyncio, json, sys, time
 from pathlib import Path

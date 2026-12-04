@@ -4,14 +4,7 @@ import uuid
 
 from conftest import make_ctx
 from secureagent.retrieval.lexical import Principal
-
-
-def tid():
-    return "t-" + uuid.uuid4().hex[:8]
-
-
-def plan(*agents):
-    return json.dumps({"steps": [{"agent": a, "query": "orders"} for a in agents]})
+from helpers import tid, plan
 
 
 def run(env, tmp_path, p, script, q="show my orders"):

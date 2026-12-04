@@ -89,7 +89,7 @@ svg{width:100%;height:auto;display:block;border:1px solid #e3e3e3;border-radius:
 .node{cursor:pointer;outline:none}.node:hover rect,.node:focus rect{stroke:#111;stroke-width:2.2}.node.seen rect{stroke:#111;stroke-width:2}.node.now rect{stroke:#111;stroke-width:4}
 .node.sel rect{stroke-dasharray:6 3}.flow path{fill:none;stroke:#111;stroke-width:1.6;stroke-dasharray:5 5;animation:march .8s linear infinite}
 @keyframes march{to{stroke-dashoffset:-10}}@media (prefers-reduced-motion:reduce){.flow path{animation:none}}
-#dot,#badge{pointer-events:none}#dot{fill:#111;stroke:#fff;stroke-width:1.5;opacity:0}#dot.attack{fill:#fff;stroke:#111;stroke-width:2.6}
+#dotg,#badge{pointer-events:none}#dotg{opacity:0}#dot{fill:#111;stroke:#fff;stroke-width:1.6}#halo,.tr{fill:#111}#dotg.attack #dot{fill:#fff;stroke:#111;stroke-width:2.6}
 #badge{opacity:0}#badge circle{fill:#fff;stroke:#111;stroke-width:2.4}#badge path{stroke:#111;stroke-width:2.8;stroke-linecap:round;fill:none}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button,select{font:inherit;padding:7px 12px;border:1.5px solid #111;border-radius:8px;background:#fff;color:#111;cursor:pointer}
 button:hover,button:focus{background:#111;color:#fff}button.on{background:#111;color:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -100,28 +100,30 @@ button:hover,button:focus{background:#111;color:#fff}button.on{background:#111;c
 
 JS = """
 const NODES=__NODES__, EDGES=__EDGES__, SCN=__SCN__;
-const $=s=>document.querySelector(s), svg=$('svg'), dot=$('#dot'), badge=$('#badge'), log=$('#log'), info=$('#info');
+const $=s=>document.querySelector(s), svg=$('svg'), dotg=$('#dotg'), badge=$('#badge'), log=$('#log'), info=$('#info');
+const parts=[...document.querySelectorAll('#dotg circle')]; let hist=[];
+function place(x,y){hist.push([x,y]);const lag=[0,15,10,5,0];parts.forEach((c,i)=>{const h=hist[Math.max(0,hist.length-1-lag[i])];c.setAttribute('cx',h[0]);c.setAttribute('cy',h[1]);});}
 let token=0; const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const speeds={slow:90,normal:200,fast:520}; $('#speed').value=reduce?'fast':'normal';
 const nodeEl=id=>document.querySelector('.node[data-id="'+id+'"]');
 function show(id){document.querySelectorAll('.node').forEach(n=>n.classList.toggle('sel',n.dataset.id===id));const n=NODES[id];
   info.innerHTML='<h2></h2><p></p>';info.querySelector('h2').textContent=n.title+(n.controls?'  ('+n.controls+')':'');info.querySelector('p').textContent=n.text;}
-function reset(){token++;document.querySelectorAll('.node').forEach(n=>n.classList.remove('seen','now'));dot.style.opacity=0;badge.style.opacity=0;log.innerHTML='';
+function reset(){token++;document.querySelectorAll('.node').forEach(n=>n.classList.remove('seen','now'));dotg.style.opacity=0;hist=[];badge.style.opacity=0;log.innerHTML='';
   $('#note').textContent='';document.querySelectorAll('[data-scn]').forEach(b=>b.classList.remove('on'));}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function frame(){return new Promise(r=>requestAnimationFrame(r));}
 async function travel(pts,my){const v=speeds[$('#speed').value];let d=[];for(let i=0;i<pts.length-1;i++){d.push(Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]));}
   for(let i=0;i<d.length;i++){let t0=performance.now(),dur=d[i]/v*1000;while(true){if(my!==token)return false;let k=Math.min(1,(performance.now()-t0)/Math.max(dur,1));
-    dot.setAttribute('cx',pts[i][0]+(pts[i+1][0]-pts[i][0])*k);dot.setAttribute('cy',pts[i][1]+(pts[i+1][1]-pts[i][1])*k);if(k>=1)break;await frame();}}return true;}
+    place(pts[i][0]+(pts[i+1][0]-pts[i][0])*k,pts[i][1]+(pts[i+1][1]-pts[i][1])*k);if(k>=1)break;await frame();}}return true;}
 function logLine(id,cls){const li=document.createElement('li');li.textContent=NODES[id].title.split(' on every')[0]+': '+NODES[id].short;if(cls)li.className=cls;log.appendChild(li);}
 async function run(key){reset();const my=token,sc=SCN[key];document.querySelector('[data-scn="'+key+'"]').classList.add('on');
-  dot.classList.toggle('attack',key==='attack');const p=sc.path;
+  dotg.classList.toggle('attack',key==='attack');const p=sc.path;
   for(let i=0;i<p.length;i++){if(my!==token)return;const el=nodeEl(p[i]);document.querySelectorAll('.node.now').forEach(n=>n.classList.remove('now'));el.classList.add('now','seen');
-    const n=NODES[p[i]];const c=n.cx;if(i===0){dot.setAttribute('cx',c[0]);dot.setAttribute('cy',c[1]);dot.style.opacity=1;}
+    const n=NODES[p[i]];const c=n.cx;if(i===0){place(c[0],c[1]);dotg.style.opacity=1;}
     const last=i===p.length-1;logLine(p[i],last&&sc.kind!=='ok'?'stop':'');await sleep(reduce?0:260);
     if(last)break;const e=EDGES[p[i]+'>'+p[i+1]];if(!await travel(e,my))return;}
-  if(my!==token)return;if(sc.kind==='block'){const n=NODES[p[p.length-1]];badge.setAttribute('transform','translate('+(n.x+n.w-4)+','+(n.y+2)+')');badge.style.opacity=1;dot.style.opacity=0;
-    log.lastChild.textContent+='  — blocked here';}else if(sc.kind==='ok'){dot.style.opacity=0;}else if(sc.kind==='wait'){dot.style.opacity=0;log.lastChild.textContent+='  — waiting for an approver';}
+  if(my!==token)return;if(sc.kind==='block'){const n=NODES[p[p.length-1]];badge.setAttribute('transform','translate('+(n.x+n.w-4)+','+(n.y+2)+')');badge.style.opacity=1;dotg.style.opacity=0;
+    log.lastChild.textContent+='  — blocked here';}else if(sc.kind==='ok'){dotg.style.opacity=0;}else if(sc.kind==='wait'){dotg.style.opacity=0;log.lastChild.textContent+='  — waiting for an approver';}
   $('#note').textContent=sc.note;}
 document.querySelectorAll('.node').forEach(n=>{const id=n.dataset.id;n.addEventListener('click',()=>show(id));n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(id);}});});
 document.querySelectorAll('[data-scn]').forEach(b=>b.addEventListener('click',()=>run(b.dataset.scn)));$('#reset').addEventListener('click',reset);
@@ -160,8 +162,10 @@ def page_html() -> str:
 <h1>One request through the nine controls</h1>
 <p class="sub">Click any box to see what it does. Press a button to send an illustrative request through the flow. These are drawings of how the design is meant to behave, not measurements; the note under each run quotes the measured numbers and their limits.</p>
 <svg viewBox="0 52 {W} 316" role="group" aria-label="Request flow through the guarded multi-agent pipeline"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#111"/></marker></defs>
-<g class="flow">{_connectors()}</g>{_node_svg()}
-<g id="badge"><circle cx="0" cy="0" r="12"/><path d="M-5,-5 L5,5 M5,-5 L-5,5"/></g><circle id="dot" r="7" cx="0" cy="0"/></svg>
+<g class="flow">{_connectors()}</g>
+<g id="dotg"><circle id="halo" r="12" opacity=".1"/><circle class="tr" r="2.2" opacity=".14"/><circle class="tr" r="3.2" opacity=".28"/><circle class="tr" r="4.2" opacity=".45"/><circle id="dot" r="6.5"/></g>
+{_node_svg()}
+<g id="badge"><circle cx="0" cy="0" r="12"/><path d="M-5,-5 L5,5 M5,-5 L-5,5"/></g></svg>
 <div class="bar">{buttons}<select id="speed" aria-label="speed"><option value="slow">slow</option><option value="normal">normal</option><option value="fast">fast</option></select><button id="reset">Reset</button></div>
 <div class="grid"><div class="card"><h2>What happened</h2><ol id="log" aria-live="polite"></ol><p class="note" id="note"></p></div>
 <div class="card" id="info"><h2>Pick a box</h2><p>Click or tab to any box in the picture to read what that part of the system does.</p></div></div>

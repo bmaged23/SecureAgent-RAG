@@ -8,7 +8,8 @@ from secureagent.evaluation import cases as C
 from secureagent.evaluation import scoring
 from secureagent.evaluation.experiments import flags_for, guard_mode_for
 from secureagent.evaluation.harness import EvalEnv, run_case
-from secureagent.evaluation.runner import select, summarize, upper_bound_zero, wilson
+from secureagent.common.stats import upper_bound_zero, wilson
+from secureagent.evaluation.runner import select, summarize
 
 ROOT = Path(__file__).resolve().parents[2]
 

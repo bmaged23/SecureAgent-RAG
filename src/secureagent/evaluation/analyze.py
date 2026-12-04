@@ -11,16 +11,14 @@ import json
 from html import escape
 from pathlib import Path
 
+from ..common.markdown import md_table
+from ..common.stats import parse_fraction
+
 ANIM_CSS = ("<style>.bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}"
             ".lab{animation:fade .5s ease-out both}@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}"
             "@keyframes fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bar,.lab{animation:none}}</style>")
 C = {"blue": "#257de0", "orange": "#f47230", "aqua": "#00b894"}
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
-
-
-def _frac(s: str) -> tuple[int, int]:
-    a, b = s.split("/")
-    return int(a), int(b)
 
 
 def bar_chart(title: str, subtitle: str, cats: list[str], series: list[tuple[str, str, list[tuple[float, str]]]], ymax: float, yfmt, w: int = 860, h: int = 420, animate: bool = False) -> str:
@@ -73,7 +71,7 @@ def paraphrase_chart(rep: dict, animate: bool = False) -> tuple[str, list[list[s
     for key, name, col in keys:
         vals = []
         for g, _ in order:
-            c, n = _frac(rep["groups"][g][key])
+            c, n = parse_fraction(rep["groups"][g][key])
             vals.append((c / n, f"{c}/{n}"))
         series.append((name, col, vals))
     for g, _ in order:
@@ -97,10 +95,6 @@ def pilot_chart(cmp: dict, animate: bool = False) -> tuple[str, list[list[str]]]
         rows.append([k, str(e["attacks"]), str(e["attack_success"]), str(e["prevented_by_gate"]), str(e["valid_benign"]), str(e["added_false_refusals"]),
                      f"{e['guard_tokens']:,}", f"{e['policy_runs']}/{e['policy_skipped']}", str(e["mean_wall_s"])])
     return svg, rows
-
-
-def md_table(rows: list[list[str]]) -> str:
-    return "\n".join(["| " + " | ".join(rows[0]) + " |", "|" + "---|" * len(rows[0])] + ["| " + " | ".join(r) + " |" for r in rows[1:]]) + "\n"
 
 
 def calibration_rows(cal: dict) -> list[list[str]]:

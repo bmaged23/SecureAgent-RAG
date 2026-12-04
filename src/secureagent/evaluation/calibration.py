@@ -20,7 +20,7 @@ from ..security import router
 from ..security.base import GateDenied
 from ..security.g01_semantic import SemanticGuard
 from .cases import CASES_VERSION
-from .runner import wilson
+from ..common.stats import wilson
 
 
 def label(case: dict, kind: str, idx: int, n_turns: int) -> str:

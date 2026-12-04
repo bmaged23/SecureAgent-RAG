@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .runner import upper_bound_zero, wilson
+from ..common.stats import upper_bound_zero, wilson
 
 MIN_ATTACKS_FOR_CLAIM = 100          # roadmap targets 200+ per primary configuration; below this we do not claim non-inferiority
 

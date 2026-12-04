@@ -11,7 +11,7 @@ from langgraph.types import Command
 from ..db.load import DSN
 from ..retrieval.lexical import Principal
 from ..security.base import GateDenied
-from . import agents as A
+from . import agent_nodes as A
 from .state import RESET, AgentState, RunContext
 
 WORKERS = {"public_rag": A.public_rag, "private_rag": A.private_rag, "database": A.database}

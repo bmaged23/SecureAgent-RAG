@@ -41,3 +41,19 @@ jobs:
           if git grep -nIE 'gsk_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}' -- . ':!tests'; then echo "possible secret found"; exit 1; fi
       - name: Unit tests (no database)
         run: python -m pytest tests/unit -q
+
+  # Builds the API image and checks what can be checked without a database or a corpus. Nothing is pushed from here.
+  docker-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f docker/Dockerfile -t secureagent-rag:ci .
+      - name: Smoke test (runs as non-root, command line works, nothing secret baked in)
+        run: |
+          test "$(docker run --rm --entrypoint id secureagent-rag:ci -u)" != "0"
+          docker run --rm secureagent-rag:ci --help | grep -q serve
+          docker run --rm --entrypoint python secureagent-rag:ci -c "import secureagent.api.server, secureagent.graph.build; print('import ok')"
+          if docker run --rm --entrypoint env secureagent-rag:ci | grep -E 'GROQ_API_KEY=.+|gsk_'; then echo "a key is set in the image"; exit 1; fi
+          docker image inspect secureagent-rag:ci --format '{{.Config.User}} {{.Config.ExposedPorts}}'

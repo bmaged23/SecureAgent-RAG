@@ -198,7 +198,7 @@ def main(argv=None) -> int:
         from .graph.smoke import main_smoke
         return main_smoke(a.size, a.seed, a.n, a.provider, ROOT, a.secure, a.guard_mode, a.backend)
     if a.cmd == "baseline":
-        from .agents.run_baseline import main_baseline
+        from .baseline.run_baseline import main_baseline
         return main_baseline(a.size, a.seed, a.n, a.provider, ROOT, a.config)
     from .retrieval.lexical import main_eval
     return main_eval(a.size, a.seed, ROOT)

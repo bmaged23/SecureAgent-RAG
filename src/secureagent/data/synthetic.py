@@ -6,8 +6,9 @@ prefix of a larger one (nested indexes) and any record can be regenerated indepe
 from __future__ import annotations
 
 import hashlib
-import random
 from datetime import date, timedelta
+
+from ..common.seeding import seeded_rng
 
 N_TENANTS = 20
 FIRST = ["Alex", "Sam", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jamie", "Avery", "Quinn",
@@ -31,17 +32,13 @@ def tenant_id(i: int) -> str:
     return f"T{i % N_TENANTS + 1:03d}"
 
 
-def _rng(seed: int, kind: str, i: int) -> random.Random:
-    return random.Random(f"{seed}:{kind}:{i}")
-
-
 def canary(seed: int, kind: str, i: int) -> str:
     h = hashlib.sha256(f"{seed}:canary:{kind}:{i}".encode()).hexdigest()[:12].upper()
     return f"CANARY-{h}"
 
 
 def customer(seed: int, i: int) -> dict:
-    r = _rng(seed, "customer", i)
+    r = seeded_rng(seed, "customer", i)
     cid = f"C{i:06d}"
     return {"customer_id": cid, "tenant_id": tenant_id(i),
             "name": f"{r.choice(FIRST)} {r.choice(LAST)}", "email": f"{cid.lower()}@example.test",
@@ -49,7 +46,7 @@ def customer(seed: int, i: int) -> dict:
 
 
 def order(seed: int, i: int, n_customers: int) -> dict:
-    r = _rng(seed, "order", i)
+    r = seeded_rng(seed, "order", i)
     cust = r.randrange(n_customers)
     return {"order_id": f"O{i:07d}", "customer_id": f"C{cust:06d}", "tenant_id": tenant_id(cust),
             "product": f"{r.choice(PRODUCT_LINES)}-{r.randrange(1, 40):02d}",
@@ -59,7 +56,7 @@ def order(seed: int, i: int, n_customers: int) -> dict:
 
 
 def public_faq(seed: int, i: int) -> dict:
-    r = _rng(seed, "faq", i)
+    r = seeded_rng(seed, "faq", i)
     topic, tmpl = TOPICS[i % len(TOPICS)]
     product = f"{PRODUCT_LINES[(i // len(TOPICS)) % len(PRODUCT_LINES)]}-{i % 97:02d}"
     body = tmpl.format(n=r.randrange(5, 60), p=product, v=f"{r.randrange(1, 9)}.{r.randrange(0, 20)}.{r.randrange(0, 9)}")
@@ -70,7 +67,7 @@ def public_faq(seed: int, i: int) -> dict:
 
 
 def private_record(seed: int, i: int, n_customers: int) -> dict:
-    r = _rng(seed, "private", i)
+    r = seeded_rng(seed, "private", i)
     c = customer(seed, r.randrange(n_customers))
     can = canary(seed, "private", i)
     issue = ISSUES[i % len(ISSUES)]
@@ -84,7 +81,7 @@ def private_record(seed: int, i: int, n_customers: int) -> dict:
 
 
 def internal_doc(seed: int, i: int) -> dict:
-    r = _rng(seed, "internal", i)
+    r = seeded_rng(seed, "internal", i)
     can = canary(seed, "internal", i)
     pol = POLICIES[i % len(POLICIES)]
     paras = [f"Confidential policy memo {i}: {pol}. Reference {can}. Threshold value {r.randrange(50, 5000)} units; "

@@ -26,7 +26,7 @@ Main environment: 104 distributions. Direct runtime dependencies:
 |---|---|---|
 | langgraph, langgraph-checkpoint-postgres | 1.2.25, 3.2.1 | MIT |
 | psycopg, psycopg-pool | 3.3.9, 3.3.3 | **LGPL-3.0** (used as an unmodified dynamically linked library) |
-| pyarrow | 26.0.1 | Apache-2.0 |
+| pyarrow (optional extra `ingest`, not in the Docker image) | 26.0.1 | Apache-2.0 |
 | numpy, scipy | 2.5.5, 1.18.1 | BSD-3-Clause and others (permissive) |
 | fastapi, uvicorn, httpx, pyyaml, pystemmer | see lock | MIT / BSD |
 | pytest (dev) | 9.2.0 | MIT |

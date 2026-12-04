@@ -3,7 +3,7 @@ import json
 import pytest
 import yaml
 
-from secureagent.agents.single_agent import build_messages, contains, f1
+from secureagent.baseline.single_agent import build_messages, contains, f1
 from secureagent.inference.groq_client import Client, QuotaExhausted, redact
 
 CFG = yaml.safe_load(open("configs/default.yaml"))

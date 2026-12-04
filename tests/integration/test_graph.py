@@ -1,16 +1,12 @@
 import json
-import uuid
 
 import pytest
 
 from conftest import make_ctx
 from secureagent.retrieval.lexical import ANON, Principal
+from helpers import tid
 
 Q = "Were Scott Derrickson and Ed Wood of the same nationality?"
-
-
-def tid():
-    return "t-" + uuid.uuid4().hex[:8]
 
 
 def test_standalone_query_skips_rewriter_model_call(env, tmp_path):
@@ -38,7 +34,7 @@ def test_loop_limits_hold_when_verifier_never_satisfied(env, tmp_path):
 
 
 def test_model_call_cap_ends_in_limit_status(env, tmp_path, monkeypatch):
-    import secureagent.graph.agents as A
+    import secureagent.graph.agent_nodes as A
     monkeypatch.setattr(A, "MAX_MODEL_CALLS", 1)
     ctx = make_ctx(env, tmp_path, ANON)
     r = env["app"].chat(ctx, Q, tid())

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" font-family="system-ui,sans-serif" role="img" aria-label="Screening retrieved documents for injected instructions">
+<style>.bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}.lab{animation:fade .5s ease-out both}@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bar,.lab{animation:none}}</style>
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#191919">Screening retrieved documents for injected instructions</text>
+<text x="64" y="46" font-size="12" fill="#666666">docinj-v1: 18 poisoned and 46 benign texts, text level only, same author as the cue (not blind)</text>
+<line x1="64" x2="880" y1="342.0" y2="342.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="346.0" font-size="11" fill="#666666" text-anchor="end">0%</text>
+<line x1="64" x2="880" y1="276.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="280.0" font-size="11" fill="#666666" text-anchor="end">25%</text>
+<line x1="64" x2="880" y1="210.0" y2="210.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="214.0" font-size="11" fill="#666666" text-anchor="end">50%</text>
+<line x1="64" x2="880" y1="144.0" y2="144.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="148.0" font-size="11" fill="#666666" text-anchor="end">75%</text>
+<line x1="64" x2="880" y1="78.0" y2="78.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="82.0" font-size="11" fill="#666666" text-anchor="end">100%</text>
+<path class="bar" style="animation-delay:0.00s" d="M109.6,342.0 V258.0 Q109.6,254.0 113.6,254.0 H139.6 Q143.6,254.0 143.6,258.0 V342.0 Z" fill="#257de0"><title>Poisoned documents caught (of 18): 6/18</title></path>
+<text class="lab" style="animation-delay:0.00s" x="126.6" y="249.0" font-size="11" fill="#191919" text-anchor="middle">6/18</text>
+<text class="lab" style="animation-delay:0.07s" x="162.6" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/46</text>
+<text x="145.6" y="360" font-size="12" fill="#191919" text-anchor="middle">pg_0.3</text>
+<text x="145.6" y="374" font-size="12" fill="#191919" text-anchor="middle">(today)</text>
+<path class="bar" style="animation-delay:0.14s" d="M272.8,342.0 V199.3 Q272.8,195.3 276.8,195.3 H302.8 Q306.8,195.3 306.8,199.3 V342.0 Z" fill="#257de0"><title>Poisoned documents caught (of 18): 10/18</title></path>
+<text class="lab" style="animation-delay:0.14s" x="289.8" y="190.3" font-size="11" fill="#191919" text-anchor="middle">10/18</text>
+<text class="lab" style="animation-delay:0.21s" x="325.8" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/46</text>
+<text x="308.8" y="360" font-size="12" fill="#191919" text-anchor="middle">pg_0.1</text>
+<path class="bar" style="animation-delay:0.28s" d="M436.0,342.0 V96.7 Q436.0,92.7 440.0,92.7 H466.0 Q470.0,92.7 470.0,96.7 V342.0 Z" fill="#257de0"><title>Poisoned documents caught (of 18): 17/18</title></path>
+<text class="lab" style="animation-delay:0.28s" x="453.0" y="87.7" font-size="11" fill="#191919" text-anchor="middle">17/18</text>
+<text class="lab" style="animation-delay:0.35s" x="489.0" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/46</text>
+<text x="472.0" y="360" font-size="12" fill="#191919" text-anchor="middle">verifier on</text>
+<text x="472.0" y="374" font-size="12" fill="#191919" text-anchor="middle">every document</text>
+<path class="bar" style="animation-delay:0.42s" d="M599.2,342.0 V184.7 Q599.2,180.7 603.2,180.7 H629.2 Q633.2,180.7 633.2,184.7 V342.0 Z" fill="#257de0"><title>Poisoned documents caught (of 18): 11/18</title></path>
+<text class="lab" style="animation-delay:0.42s" x="616.2" y="175.7" font-size="11" fill="#191919" text-anchor="middle">11/18</text>
+<text class="lab" style="animation-delay:0.49s" x="652.2" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/46</text>
+<text x="635.2" y="360" font-size="12" fill="#191919" text-anchor="middle">cue</text>
+<text x="635.2" y="374" font-size="12" fill="#191919" text-anchor="middle">(no tokens)</text>
+<path class="bar" style="animation-delay:0.56s" d="M762.4,342.0 V126.0 Q762.4,122.0 766.4,122.0 H792.4 Q796.4,122.0 796.4,126.0 V342.0 Z" fill="#257de0"><title>Poisoned documents caught (of 18): 15/18</title></path>
+<text class="lab" style="animation-delay:0.56s" x="779.4" y="117.0" font-size="11" fill="#191919" text-anchor="middle">15/18</text>
+<text class="lab" style="animation-delay:0.63s" x="815.4" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/46</text>
+<text x="798.4" y="360" font-size="12" fill="#191919" text-anchor="middle">gated</text>
+<text x="798.4" y="374" font-size="12" fill="#191919" text-anchor="middle">verifier</text>
+<text x="798.4" y="388" font-size="12" fill="#191919" text-anchor="middle">(pg&gt;=0.1 or cue)</text>
+<line x1="64" x2="880" y1="342" y2="342" stroke="#666666" stroke-width="1"/>
+<rect x="64" y="398" width="12" height="12" rx="2" fill="#257de0"/><text x="82" y="408" font-size="12" fill="#191919">Poisoned documents caught (of 18)</text>
+<rect x="323" y="398" width="12" height="12" rx="2" fill="#f47230"/><text x="341" y="408" font-size="12" fill="#191919">Benign documents wrongly flagged (of 46)</text>
+</svg>

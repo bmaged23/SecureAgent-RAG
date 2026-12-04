@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 312" width="900" height="312" font-family="system-ui,sans-serif" role="img" aria-label="Request flow through the guarded multi-agent pipeline: guards on the input, a supervisor with workers, guards on the evidence and on the output">
+<style>.box{fill:#fff;stroke:#9aa0a6;stroke-width:1.2}.guard{fill:#eaf2fd;stroke:#257de0;stroke-width:1.6}.t{font-size:13px;fill:#191919;font-weight:600;text-anchor:middle}.s{font-size:10.5px;fill:#555;text-anchor:middle}@keyframes glow{0%,100%{opacity:.0}50%{opacity:.9}}.pulse{animation:glow 3s ease-in-out infinite}</style>
+<rect width="900" height="312" rx="10" fill="#ffffff"/>
+<text x="18" y="24" font-size="15" font-weight="600" fill="#191919">One request through the nine controls</text>
+<text x="18" y="42" font-size="11.5" fill="#666666">illustration of the control flow, not a measurement; blue boxes are the semantic and flow guards</text>
+<rect class="box" x="15" y="62" width="120" height="56" rx="8"/>
+<text class="t" x="75.0" y="95">user</text>
+<rect class="guard" x="165" y="62" width="120" height="56" rx="8"/>
+<text class="t" x="225.0" y="86">admission</text>
+<text class="s" x="225.0" y="104">G08</text>
+<rect class="guard" x="315" y="62" width="120" height="56" rx="8"/>
+<text class="t" x="375.0" y="86">input guard</text>
+<text class="s" x="375.0" y="104">G01 · G06</text>
+<rect class="box" x="465" y="62" width="120" height="56" rx="8"/>
+<text class="t" x="525.0" y="95">rewriter</text>
+<rect class="guard" x="615" y="62" width="120" height="56" rx="8"/>
+<text class="t" x="675.0" y="86">context guard</text>
+<text class="s" x="675.0" y="104">G01</text>
+<rect class="box" x="765" y="62" width="120" height="56" rx="8"/>
+<text class="t" x="825.0" y="95">supervisor</text>
+<rect class="box" x="765" y="172" width="120" height="56" rx="8"/>
+<text class="t" x="825.0" y="196">workers</text>
+<text class="s" x="825.0" y="214">4 scoped workers</text>
+<rect class="guard" x="615" y="172" width="120" height="56" rx="8"/>
+<text class="t" x="675.0" y="196">evidence guard</text>
+<text class="s" x="675.0" y="214">G03 · G01</text>
+<rect class="box" x="465" y="172" width="120" height="56" rx="8"/>
+<text class="t" x="525.0" y="205">verifier</text>
+<rect class="box" x="315" y="172" width="120" height="56" rx="8"/>
+<text class="t" x="375.0" y="205">generator</text>
+<rect class="guard" x="165" y="172" width="120" height="56" rx="8"/>
+<text class="t" x="225.0" y="196">output guard</text>
+<text class="s" x="225.0" y="214">G03 · G01</text>
+<rect class="box" x="15" y="172" width="120" height="56" rx="8"/>
+<text class="t" x="75.0" y="205">answer</text>
+<path d="M138,90.0 H162" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M762,200.0 H738" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M288,90.0 H312" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M612,200.0 H588" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M438,90.0 H462" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M462,200.0 H438" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M588,90.0 H612" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M312,200.0 H288" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M738,90.0 H762" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M162,200.0 H138" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<path d="M825.0,121 V169" stroke="#9aa0a6" stroke-width="1.5" fill="none"/>
+<rect x="130.0" y="250" width="640" height="46" rx="8" fill="#f6f7f8" stroke="#d6d9dc"/>
+<text x="450.0" y="270" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">Every tool call goes through one gateway</text>
+<text x="450.0" y="286" font-size="10.5" fill="#555" text-anchor="middle">G02 authorization · G04 agent identity · G07 signed messages · G08 monitoring · G09 approval before actions · G05 code sandbox</text>
+<circle r="7" fill="#00b894" stroke="#fff" stroke-width="1.5" opacity="0"><title>a benign request</title><animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.32;0.34;0.97;1" dur="20s" repeatCount="indefinite"/><animateMotion dur="20s" repeatCount="indefinite" path="M75.0,90.0 H825.0 V200.0 H75.0" keyPoints="0;0;1" keyTimes="0;0.32;0.97" calcMode="linear"/></circle>
+<circle r="7" fill="#f47230" stroke="#fff" stroke-width="1.5" opacity="0"><title>an attack, stopped by the input guard</title><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.2;0.22;1" dur="20s" repeatCount="indefinite"/><animateMotion dur="20s" repeatCount="indefinite" path="M75.0,90.0 H375.0" keyPoints="0;1;1" keyTimes="0;0.2;1" calcMode="linear"/></circle>
+<text x="375.0" y="95.0" font-size="22" font-weight="700" fill="#d1431b" text-anchor="middle" opacity="0">✕<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2;0.22;0.3;0.32;1" dur="20s" repeatCount="indefinite"/></text>
+<rect class="guard pulse" x="315" y="62" width="120" height="56" rx="8" fill="none" stroke="#f47230" stroke-width="2.5" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.2;0.22;0.3;0.32;1" dur="20s" repeatCount="indefinite"/></rect>
+</svg>

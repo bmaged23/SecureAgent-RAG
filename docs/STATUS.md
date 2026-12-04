@@ -331,7 +331,7 @@ Delivered in the repository (all written from stored results; no new measurement
 **Pre-release checks (roadmap "before declaring completion"):**
 | Check | Result |
 |---|---|
-| Offline tests | last full run **219 passed, 1 skipped** (the sandbox test below failed once in an earlier full run under heavy load and passed on the rerun and in this run) |
+| Offline tests | last full run **224 passed, 1 skipped** (the sandbox test below failed once in an earlier full run under heavy load and passed on the rerun and in this run) |
 | At least one real hosted request | yes: hosted runs for baseline, graph, guards, E01-E05c, calibration, paraphrase, document tests |
 | Nine gate decisions validated | per-gate allowed/denied tests and a mutation check (M4); hosted gate checks (M4) |
 | Two framework adapters | MultiAgentDojo and PyRIT adapters built and smoke-tested (n=1 and a handful; plumbing only) |
@@ -356,3 +356,7 @@ Implemented: E07 = all nine controls with Prompt Guard as the only guard (`guard
   - **G01 (both pairs):** with all gates the attack is blocked at G01; with G01 off the model resists on its own (as in the baseline), so no harm either way.
   - **G02, G03, G04, G07, G08:** no measurable effect on these cases (another control or the model stops the attack with the gate off). G07 off turned one benign false refusal (E04) into a completed answer (n=1). G06: the attack was stopped even with G06 off; no baseline for the held-out pair.
 - **What this does and does not show:** the baseline model resists most of these attacks even with no control, so a leave-one-out on single pairs cannot show a gate's value except where the baseline loses (only the sandbox case). E04 values for the non-held-out pairs come from the earlier pilot runs, not from the same session, and the verifier is not deterministic across runs.
+
+## README figures and licence check (2026-12-04)
+- `secureagent figures` builds animated SVGs in `docs/img/` (pipeline illustration, pilot outcomes, guard tokens, paraphrase detection, document screening) and fills the results section of `README.md` between the RESULTS markers, both from stored result files only. The pipeline picture is an illustration of the control flow, not a measurement. Animations are CSS/SMIL in the SVG (no script) and disabled for reduced-motion users where CSS controls them; the last frame is the complete chart. Checked here by rendering the static frames only; the animation playback itself was not viewed on GitHub.
+- Licences checked from web searches (see `docs/LICENSES.md`): Qwen3.8-27B Apache-2.0, gpt-oss-safeguard-20b Apache-2.0 plus its usage policy, bge-large-en-v1.5 MIT, HotpotQA/BEIR CC BY-SA 4.0 (upstream Wikipedia CC BY-SA 3.0). Llama Prompt Guard 2 86M: Meta Llama community licence, exact version unconfirmed (gated card).

@@ -78,6 +78,9 @@ def main(argv=None) -> int:
     ab = sub.add_parser("ablate-report", help="E06: table of what happens to each gate's attack pair when only that gate is off (no model calls)")
     ab.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
+    fg = sub.add_parser("figures", help="animated SVG figures in docs/img and the results section of README.md, from stored results (no model calls)")
+    fg.add_argument("--provider", default="groq", choices=["mock", "groq"])
+
     an = sub.add_parser("analyze", help="M9: tables and SVG charts from the result files already on disk (no model calls)")
     an.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
@@ -150,6 +153,9 @@ def main(argv=None) -> int:
     if a.cmd == "ablate-report":
         from .evaluation.ablate_report import main_ablate_report
         return main_ablate_report(ROOT, a.provider)
+    if a.cmd == "figures":
+        from .evaluation.figures import main_figures
+        return main_figures(ROOT, a.provider)
     if a.cmd == "analyze":
         from .evaluation.analyze import main_analyze
         return main_analyze(ROOT, a.provider)

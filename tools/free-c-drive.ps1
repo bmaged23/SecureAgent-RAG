@@ -14,7 +14,7 @@ Run from a Windows PowerShell opened AS ADMINISTRATOR (not from inside WSL):
   powershell -ExecutionPolicy Bypass -File .\free-c-drive.ps1 -DockerPrune     # full clean-up, asks first
   powershell -ExecutionPolicy Bypass -File .\free-c-drive.ps1 -DockerPrune -Yes   # no question asked
 
-WARNING: this ends every running WSL session (including Claude Code) and stops Docker Desktop.
+WARNING: this ends every running WSL session and stops Docker Desktop.
 Your files inside WSL are not touched; only caches and unused disk blocks are removed.
 #>
 param(

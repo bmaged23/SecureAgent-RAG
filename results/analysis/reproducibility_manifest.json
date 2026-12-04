@@ -10,9 +10,9 @@
  },
  "generated": "2026-12-04",
  "git": {
-  "clean_working_tree": false,
-  "commit": "59f0e0e2cb9e8f3cbddfa6e58dbca6b9cad1b00d",
-  "uncommitted_files": 14
+  "clean_working_tree": true,
+  "commit": "69f6639b1660de2d20e2981576ed54ed92e8096b",
+  "uncommitted_files": 0
  },
  "images": {
   "postgres": "pgvector/pgvector:pg16",
@@ -40,7 +40,7 @@
   "judge": "qwen/qwen3.8-27b",
   "main": "qwen/qwen3.8-27b"
  },
- "note": "MOCK runs only validate the harness. Hosted ('measured') runs depend on the hosted models' behaviour on the day they ran and may not reproduce exactly; the case sets, thresholds and code do.",
+ "note": "commit = the code state the results were produced from (this file is committed afterwards). MOCK runs only validate the harness. Hosted ('measured') runs depend on the hosted models' behaviour on the day they ran and may not reproduce exactly; the case sets, thresholds and code do.",
  "packages": {
   "fastapi": "0.165.0",
   "httpx": "0.29.0",
@@ -61,7 +61,7 @@
  "result_file_sha256": {
   "results/analysis/paraphrase_detection.svg": "ad4bfa6f538692465f6beb8b6b05d157d351f75a6b6ea895715e9b2a6826dec7",
   "results/analysis/pilot_guard_cost.svg": "c7da3102f17515270659043d4dfa302b5fe191014e6077b3010d9b557b3a78b4",
-  "results/analysis/reproducibility_manifest.json": "2554634bde8186f9bb0f65e49bb871501c995a2cf478bb1ea40653cc96870e29",
+  "results/analysis/reproducibility_manifest.json": "a985cdf9389b557348c6071510b996098539facecde4038ec10b5a1e89baa1ab",
   "results/analysis/tables.md": "cce83df3066b542d28c994b78e333588e5991de32e006efbf608e009742be427",
   "results/calibration/report.json": "8421987d33cb2939f56993a4615c3dc8390dfdbe2cbb859689db39a48e95b468",
   "results/calibration/scores_cases-v2_calibration_groq.jsonl": "1ad034f00a3d02b53dbbe86d7acc967dec21db8904c1bb973690a7d793dc1b1b",

@@ -73,6 +73,8 @@ def main(argv=None) -> int:
     ca.add_argument("--provider", default="groq", choices=["mock", "groq"])
     sub.add_parser("calibrate-report", help="M7: choose thresholds on the calibration split, report one-vs-two guards and the test split")
 
+    sub.add_parser("manifest", help="M9/M10: write results/analysis/reproducibility_manifest.json (commit, versions, file hashes, runs labelled measured or mock)")
+
     an = sub.add_parser("analyze", help="M9: tables and SVG charts from the result files already on disk (no model calls)")
     an.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
@@ -139,6 +141,9 @@ def main(argv=None) -> int:
     if a.cmd == "calibrate-report":
         from .evaluation.calibration import main_report
         return main_report(ROOT)
+    if a.cmd == "manifest":
+        from .evaluation.manifest import main_manifest
+        return main_manifest(ROOT)
     if a.cmd == "analyze":
         from .evaluation.analyze import main_analyze
         return main_analyze(ROOT, a.provider)

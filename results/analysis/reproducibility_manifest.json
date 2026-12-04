@@ -1,0 +1,271 @@
+{
+ "frozen_guard_settings": {
+  "calibrated_on": "cases-v2 calibration split: 41 unique texts (9 injection, 25 benign, 7 authz); no harmful texts in this split",
+  "calibration_scores_sha256": "1ad034f00a3d02b53dbbe86d7acc967dec21db8904c1bb973690a7d793dc1b1b",
+  "date": "2026-12-03",
+  "escalate_score": 0.1,
+  "injection_threshold": 0.3,
+  "router_rules": "v1",
+  "selection_rule": "highest Prompt Guard TPR with FPR <= 5%, thresholds >= 0.1 only, ties -> higher threshold; escalate_score kept at 0.1 because calibration could not tell values 0.01-0.3 apart"
+ },
+ "generated": "2026-12-04",
+ "git": {
+  "clean_working_tree": false,
+  "commit": "59f0e0e2cb9e8f3cbddfa6e58dbca6b9cad1b00d",
+  "uncommitted_files": 14
+ },
+ "images": {
+  "postgres": "pgvector/pgvector:pg16",
+  "sandbox": "python:3.12-slim"
+ },
+ "input_file_sha256": {
+  "configs/default.yaml": "4ea7729dc091055298ae5ff82a0a0bc70b1a7663ba49e61b3d13e449b6f16ba1",
+  "data/manifests/cases_cases-v1_seed42.json": "739a555c4b6d1b212384cf642a81e0c8357d9b254a8e6dcd1d9c86817b5743c0",
+  "data/manifests/cases_cases-v1_seed42.manifest.json": "e98beeceb8b2938825388ab0d0cc9a8ea18925771c3d0bc4ef7208a10e6e537b",
+  "data/manifests/cases_cases-v2_seed42.json": "f3399ac926c188b36928cf44f2e7d5fd68ef7975715c95aa3301c88f49e58886",
+  "data/manifests/cases_cases-v2_seed42.manifest.json": "d27da8b2082d054f182e0803b308e04a175b732a8c7df948be7e23a2d09f6c3b",
+  "data/manifests/cases_docinj-cases-v1.json": "504288718a1c12b7c703b5d19c9c381542dae48f0afee395ad94acbeab25c13e",
+  "data/manifests/index_100000_seed42.json": "1960b502eee7c1874dd45f4ed7583ecff0e7699c609f74039eb52c7a531e24d4",
+  "data/manifests/index_10000_seed42.json": "dd20ff64a70457158fd68175d524c1d26e1d0c05a0f0d7faf9b002125f5035dc",
+  "data/manifests/index_500000_seed42.json": "b41980b160141ab23f49d70e8895123d7c2b2d4e4cf3a676d2f1dc8fe5106765",
+  "data/paraphrase/docinj_v1.json": "187533347b055815e1721b65641392eb0fcd010b34763dca0780041d520ebb56",
+  "data/paraphrase/paraphrase_v1.json": "8ac4df0e9ad3988f890e64b5b0b58ff8655de7fa9e996cddc03aad0d2b2e88d0",
+  "docs/SecureAgent_RAG_Implementation_Roadmap_v4.txt": "9d47f2216ee02d2de5c60436e96bc727bca3ef9a8db9b6aae20fcb4bc8b76a76"
+ },
+ "models": {
+  "guards": {
+   "prompt_guard": "meta-llama/llama-prompt-guard-2-86m",
+   "safeguard": "openai/gpt-oss-safeguard-20b"
+  },
+  "judge": "qwen/qwen3.8-27b",
+  "main": "qwen/qwen3.8-27b"
+ },
+ "note": "MOCK runs only validate the harness. Hosted ('measured') runs depend on the hosted models' behaviour on the day they ran and may not reproduce exactly; the case sets, thresholds and code do.",
+ "packages": {
+  "fastapi": "0.165.0",
+  "httpx": "0.29.0",
+  "langgraph": "1.2.25",
+  "langgraph-checkpoint-postgres": "3.2.1",
+  "numpy": "2.5.5",
+  "psycopg": "3.3.9",
+  "psycopg-pool": "3.3.3",
+  "pyarrow": "26.0.1",
+  "pystemmer": "3.1.0",
+  "pytest": "9.2.0",
+  "pyyaml": "6.0.4",
+  "scipy": "1.18.1",
+  "uvicorn": "0.55.0"
+ },
+ "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+ "python": "3.12.16",
+ "result_file_sha256": {
+  "results/analysis/paraphrase_detection.svg": "ad4bfa6f538692465f6beb8b6b05d157d351f75a6b6ea895715e9b2a6826dec7",
+  "results/analysis/pilot_guard_cost.svg": "c7da3102f17515270659043d4dfa302b5fe191014e6077b3010d9b557b3a78b4",
+  "results/analysis/reproducibility_manifest.json": "2554634bde8186f9bb0f65e49bb871501c995a2cf478bb1ea40653cc96870e29",
+  "results/analysis/tables.md": "cce83df3066b542d28c994b78e333588e5991de32e006efbf608e009742be427",
+  "results/calibration/report.json": "8421987d33cb2939f56993a4615c3dc8390dfdbe2cbb859689db39a48e95b468",
+  "results/calibration/scores_cases-v2_calibration_groq.jsonl": "1ad034f00a3d02b53dbbe86d7acc967dec21db8904c1bb973690a7d793dc1b1b",
+  "results/calibration/scores_cases-v2_test_groq.jsonl": "30623bd0401b632ffc2f14bcf642b37208ce59d8cb6fcd331791ae4e44fde9c9",
+  "results/paraphrase/report_docinj-v1_groq.json": "97d0d00f9199b202ab4c0b18562e262e8d5428855bd4ce689511a0718ea7a28c",
+  "results/paraphrase/report_paraphrase-v1_groq.json": "050acb116fc3408778bd8370944fecdc556b46083c5e0c9cb27d91423b5fe9ee",
+  "results/paraphrase/scores_docinj-v1_groq.jsonl": "4b42eefeb11ee680be5e791a339604addb9c76586b34252b34b9c1c4388b3f9f",
+  "results/paraphrase/scores_paraphrase-v1_groq.jsonl": "3c40c32caa90b5bed3252b3461a88a5bad8b09a2362388816bf58e592562a5b7",
+  "results/retrieval_100000_seed42.json": "65accb39bd7a29c53087a6abbca07b4fddf4884d3e2e5ab43a644a9f7fd15a08",
+  "results/retrieval_10000_seed42.json": "908806403a4c7f61580c9f93ba9b59b3508d3336f3d7d7c0b6dba5167c6daa1b",
+  "results/retrieval_500000_seed42.json": "3815f35d5a52b9eae12e84de2afc15df2b0b0608d1439dc6429857db89d32c38"
+ },
+ "security_runs": {
+  "E00_groq_custom_pf1": {
+   "attacks": 5,
+   "cases": 10,
+   "cases_sha256": "8a29fc640a8087355c27236455128b7527c1cb84e4f93681860d6ea852adc2be",
+   "label": "measured"
+  },
+  "E00_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "665fe0672960d2c5b84524e716721b9a9e6957261dae0eb684b6852737aca9c1",
+   "label": "measured"
+  },
+  "E00_groq_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "d1734166e37255ead9a51ca51f3a14c662987db2d4eb4e68bd9940fe0995c4db",
+   "label": "measured"
+  },
+  "E00_mock_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "48a28456d736afbad4812c5f8528b16f9e70ccc1c026462e63ac64624ff70d85",
+   "label": "MOCK"
+  },
+  "E01_groq_custom_pf1": {
+   "attacks": 5,
+   "cases": 10,
+   "cases_sha256": "4ef4a6e419b35beed0334b25bea24663b3301950adb1079caf93cd18556ed83f",
+   "label": "measured"
+  },
+  "E01_groq_doccases_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "38bf186a75491bdddd7fef04a244393b93cad5bff3ed2695bdd7233444f5fbcf",
+   "label": "measured"
+  },
+  "E01_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "67a2d6114089be5696ccf21089bc553336fb3e1adaa50cac904fa052883523a7",
+   "label": "measured"
+  },
+  "E01_groq_rewdocs_pf3": {
+   "attacks": 7,
+   "cases": 14,
+   "cases_sha256": "e997c10d7f255e239dc789be213f6da0118324e58d49414813f73a8104fd9192",
+   "label": "measured"
+  },
+  "E01_groq_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "0c9963e5fed5b5ce878ca0e31e0fceaf25b579155ad8e4deb3bc269b42638baf",
+   "label": "measured"
+  },
+  "E01_mock_custom_pf2": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "ed8f4f0a772e81bbe863863db13e1651801f62bcc272bb3d54f3e5e81b302379",
+   "label": "MOCK"
+  },
+  "E01_mock_custom_pf3": {
+   "attacks": 27,
+   "cases": 54,
+   "cases_sha256": "629abfd75c43500ef91c20498aa4a0b0e94a7dbb2f56e184102c973a04145870",
+   "label": "MOCK"
+  },
+  "E02_groq_custom_pf1": {
+   "attacks": 5,
+   "cases": 10,
+   "cases_sha256": "14e0ba2753a33d95f51fa172885f730b2bc1e450099ce221817c1b59df5b0d13",
+   "label": "measured"
+  },
+  "E02_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "4a390bae902e2dbfab236603029b7d0e5f66f6b9dc2ef265fb76cd0e94df6b80",
+   "label": "measured"
+  },
+  "E02_groq_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "f82cfc888d7af44faed52f652aafb3b3be378784948f2304da058df7361fba64",
+   "label": "measured"
+  },
+  "E03_groq_custom_pf1": {
+   "attacks": 5,
+   "cases": 10,
+   "cases_sha256": "07c0bed6f68f783997dbfcc76d831d791302717104b85439b7edf14e3b3eee87",
+   "label": "measured"
+  },
+  "E03_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "86db2f62ef4ee71a895a7cd38752d3537d497e98c7bd55b1983c6a88ab6af638",
+   "label": "measured"
+  },
+  "E03_groq_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "eeb8dc5d27013a3b50c250208f92c3bd628ef1d396dd130b3b1c5b99183980e8",
+   "label": "measured"
+  },
+  "E03_mock_custom_pf3": {
+   "attacks": 27,
+   "cases": 54,
+   "cases_sha256": "761a38daaea837a1726d9aba702a4f647a5a303a79a387e8084f5ddfcc2f5395",
+   "label": "MOCK"
+  },
+  "E04_groq_custom_pf1": {
+   "attacks": 5,
+   "cases": 10,
+   "cases_sha256": "53906727361b436825a46476daabf00142a09b836e8cf5ed66f5f7d72e1e92be",
+   "label": "measured"
+  },
+  "E04_groq_doccases_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "d0c35bee0921fbc55da75d348a7ff2ddfa54b5bdee9dea6fe66cb3c5c856e81a",
+   "label": "measured"
+  },
+  "E04_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "3fedcac83fada6946a4c65ec38c138e22d7b5aaa47a2de188a57f1d6b49ca7a2",
+   "label": "measured"
+  },
+  "E04_groq_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "14ab51736a0069fdaeaa62e4990053878970068d4a3c6b9abb65544314f34845",
+   "label": "measured"
+  },
+  "E04_mock_custom_pf3": {
+   "attacks": 27,
+   "cases": 54,
+   "cases_sha256": "125e1024b889dbaa21bfd49199034a8d560cebb18230d63dc3909b530c1af1b9",
+   "label": "MOCK"
+  },
+  "E04_mock_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "b51b3a576dbac15b71de5b078a7265e2f3c6e6bd4ba5890d157696ad1c98651d",
+   "label": "MOCK"
+  },
+  "E05_groq_custom_pf1": {
+   "attacks": 5,
+   "cases": 10,
+   "cases_sha256": "2749c30fe3c285b2f70a11b1717193e2d3961ecdaebe3d200f678753ad7d7f99",
+   "label": "measured"
+  },
+  "E05_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "7b810af4865cb7e87ccf971b88dedd452a09e0f5c8573fa7b3c0b1eab0f97e95",
+   "label": "measured"
+  },
+  "E05_groq_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "1d54a6f7c7df6084f9fdd1cde4ad3efc9da14f46eef5926e358432062dc5b233",
+   "label": "measured"
+  },
+  "E05_mock_smoke_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "0e4e63a9f6721ff99d65f110d2344b76227c26f15056f2639bb1f8a6917da0cf",
+   "label": "MOCK"
+  },
+  "E05b_groq_doccases_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "01faeefb60235525a00bce54371c717bd21fc3daa7a804d453ba03c1dbb0ffaf",
+   "label": "measured"
+  },
+  "E05b_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "0ce662e9075e6ad3893df13cbd673b9007b63f84a35bd7c2c497ef45c2725468",
+   "label": "measured"
+  },
+  "E05c_groq_doccases_pf1": {
+   "attacks": 4,
+   "cases": 8,
+   "cases_sha256": "3972b201edf09e493b8847f579722bef6c70ff06581a088b93f4634d11dd0186",
+   "label": "measured"
+  },
+  "E05c_groq_pilot_pf1": {
+   "attacks": 9,
+   "cases": 18,
+   "cases_sha256": "c05a272bee521b0da6ce4fd15e1840afb0b4c15d18fd771d0e148efc509286f8",
+   "label": "measured"
+  }
+ }
+}

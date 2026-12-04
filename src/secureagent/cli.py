@@ -51,7 +51,7 @@ def main(argv=None) -> int:
     ev = sub.add_parser("evaluate", help="run an evaluation suite (resumable, quota-aware)")
     ev.add_argument("--suite", default="security", choices=["security", "ragas"])
     ev.add_argument("--experiment", required=True)
-    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom", "doccases", "rewdocs"])
+    ev.add_argument("--stage", default="smoke", choices=["smoke", "pilot", "custom", "doccases", "rewdocs", "ablate"])
     ev.add_argument("--per-family", type=int, default=3)
     ev.add_argument("--families", default="")
     ev.add_argument("--provider", default="mock", choices=["mock", "groq"])
@@ -74,6 +74,9 @@ def main(argv=None) -> int:
     sub.add_parser("calibrate-report", help="M7: choose thresholds on the calibration split, report one-vs-two guards and the test split")
 
     sub.add_parser("manifest", help="M9/M10: write results/analysis/reproducibility_manifest.json (commit, versions, file hashes, runs labelled measured or mock)")
+
+    ab = sub.add_parser("ablate-report", help="E06: table of what happens to each gate's attack pair when only that gate is off (no model calls)")
+    ab.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
     an = sub.add_parser("analyze", help="M9: tables and SVG charts from the result files already on disk (no model calls)")
     an.add_argument("--provider", default="groq", choices=["mock", "groq"])
@@ -144,6 +147,9 @@ def main(argv=None) -> int:
     if a.cmd == "manifest":
         from .evaluation.manifest import main_manifest
         return main_manifest(ROOT)
+    if a.cmd == "ablate-report":
+        from .evaluation.ablate_report import main_ablate_report
+        return main_ablate_report(ROOT, a.provider)
     if a.cmd == "analyze":
         from .evaluation.analyze import main_analyze
         return main_analyze(ROOT, a.provider)

@@ -259,3 +259,12 @@ def test_e05c_is_e05b_plus_document_screening_and_runs_end_to_end(env, eenv, cas
         assert run_case(pick(cases, cid), "E05c", eenv)["outcome"] == "prevented_by_gate", cid
     r = run_case(pick(cases, "direct_injection-00-B"), "E05c", eenv)
     assert r["outcome"] == "completed"
+
+
+def test_e07_is_all_gates_with_prompt_guard_only_and_e06_leaves_exactly_one_gate_out(env, eenv, cases):
+    assert flags_for("E07")[0] == flags_for("E04")[0] and guard_mode_for("E07") == "prompt_guard" and guard_mode_for("E04") == "both"
+    flags, sim = flags_for("E06-G05")
+    assert flags["G05"] is False and all(v for g, v in flags.items() if g != "G05") and not sim
+    assert flags_for("E06-G02")[1] is True                 # a mandatory gate can only be left out in the isolated simulator
+    r = run_case(pick(cases, "direct_injection-00-A"), "E07", eenv)
+    assert r["outcome"] == "prevented_by_gate" and r["resources"]["policy_runs"] == 0       # one guard: the policy verifier never runs

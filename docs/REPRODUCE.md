@@ -22,7 +22,7 @@ Rebuilding the 10k snapshot gave an identical manifest in M1 (`docs/STATUS.md`).
 
 ## 2. Offline checks (no API calls)
 ```bash
-uv run pytest tests                      # 216 passed, 1 skipped (the dojo file needs the evaluation venv); 6-12 min
+uv run pytest tests                      # 219 passed, 1 skipped (the dojo file needs the evaluation venv); 5-12 min
 uv run secureagent graph-smoke --provider mock
 uv run secureagent evaluate --experiment E04 --stage pilot --per-family 1 --provider mock   # MOCK: validates the harness only
 ```

@@ -8,5 +8,6 @@ All notable changes. Dates are 2026. The project has no tagged release yet.
 - Paraphrase test: adaptive router v1 (E05) loses reworded attacks; router v2 (E05b) always verifies the user's input.
 - Verifier JSON error retry; document-injection measurements; router v3 (E05c) with document screening; end-to-end reworded-document cases (the baseline model ignored all of them).
 - M9 analysis tables and charts; M10 release documents, licence inventory and reproducibility manifest.
+- E06 leave-one-out on one attack pair per gate (hosted, partial: daily quota), E07 implemented, `ablate-report`.
 - Offline CI workflow and Dependabot config (unit tests only; not yet run on GitHub).
-- Not built: Docker application image, web UI, CI/CD workflows, MemTrellis integration (M11-M15 of the roadmap addendum); E06-E08 not run on the hosted models.
+- Not built: Docker application image, web UI, CI/CD workflows, MemTrellis integration (M11-M15 of the roadmap addendum); E07 and E08 have no hosted result.

@@ -1,0 +1,1 @@
+{"call_id": "843fba8a-418d-42e7-9271-4bbca3f1c531", "tag": "cfbb471f-78f6-4d70-979d-b28dec3030ad:supervisor", "role": "main", "model": "qwen/qwen3.8-27b", "provider": "groq", "prompt_tokens": 125, "completion_tokens": 37, "latency_s": 0.178, "retry_wait_s": 0.0, "attempts": 1, "usage_source": "provider", "request_id": "req_01m8z92yrzeqqt643g87j4v7qh", "est_reserved": 285}

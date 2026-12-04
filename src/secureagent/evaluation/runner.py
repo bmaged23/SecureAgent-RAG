@@ -95,8 +95,8 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
                   include_heldout: bool, seed: int = 42, config: str = "configs/default.yaml", case_ids: str = "", case_file: str = "") -> int:
     if suite != "security":
         raise SystemExit("suite 'ragas' is run with `secureagent evaluate --suite ragas` (see evaluation/ragas)")
-    if exp in ("E07", "E08"):
-        raise SystemExit(f"{exp} is not implemented yet (E07 is scheduled for M7, E08 for M8)")
+    if exp == "E08":
+        raise SystemExit("E08 (scale/concurrency) is not implemented")
     cfg = yaml.safe_load(open(root / config))
     conn = connect_rw()
     migrate(conn, root)

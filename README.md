@@ -34,7 +34,7 @@ docker pull python:3.12-slim                      # sandbox image
 # place the raw corpus in data/raw (see docs/REPRODUCE.md), then:
 uv run secureagent ingest --size 10000 --seed 42 && uv run secureagent load --size 10000 && uv run secureagent build-bm25 --size 10000
 uv run secureagent graph-smoke --provider mock    # end-to-end graph on a scripted model
-uv run pytest tests                               # 216 passed, 1 skipped (6-12 min)
+uv run pytest tests                               # 219 passed, 1 skipped (5-12 min)
 ```
 Hosted runs need a free Groq key in a git-ignored `.env` (copy `.env.example`) and spend that account's free-tier quota. All hosted runs are resumable and stop when the daily budget is reached. Step-by-step: [docs/REPRODUCE.md](docs/REPRODUCE.md).
 
@@ -50,11 +50,11 @@ Hosted runs need a free Groq key in a git-ignored `.env` (copy `.env.example`) a
 | `analyze`, `manifest` | tables and charts from stored results; reproducibility manifest |
 
 ## Experiments
-E00 single agent · E01 multi-agent, mandatory gates only · E02 + Prompt Guard · E03 deterministic gates · E04 all nine gates, both guards · E05 / E05b / E05c adaptive routing v1 / v2 / v3 · E06-Gxx leave-one-out · E07 one vs two guards · E08 scale. E06-E08 exist as flags but were **not run** on the hosted models.
+E00 single agent · E01 multi-agent, mandatory gates only · E02 + Prompt Guard · E03 deterministic gates · E04 all nine gates, both guards · E05 / E05b / E05c adaptive routing v1 / v2 / v3 · E06-Gxx leave-one-out · E07 one vs two guards · E08 scale. E06 ran on **one attack pair per gate** (`secureagent ablate-report`); E07 is implemented but has **no hosted result** (daily quota ran out); E08 is not implemented.
 
 ## What is not done
 - Samples are small: no claim with fewer than 100 attacks is made, and none of the comparisons reaches that.
-- E06 (leave-one-out), E07 and E08 were not run on the hosted models. MultiAgentDojo (n=1 attack), PyRIT (a handful) and RAGAS are smoke tests of the plumbing only.
+- E06 (leave-one-out) covers one attack pair per gate; E07 (one vs two guards) and E08 (scale) have no hosted results. MultiAgentDojo (n=1 attack), PyRIT (a handful) and RAGAS are smoke tests of the plumbing only.
 - Not built from the roadmap's later addenda: the application Docker image, web UI, container publishing and release workflow, live-evaluation workflow, and the MemTrellis integration (M11-M15). The only automation is an **offline CI workflow** (`.github/workflows/ci.yml`): 78 unit tests, byte-compile and a secret scan; it has been checked in a clean local environment but has **not yet run on GitHub**, and the integration/security tests (corpus and database needed) are local only. No image, site or deployment exists.
 - Router cue lists and the paraphrase texts were written by the same author, so router and cue results are optimistic.
 - The raw corpus download is not scripted; hosted-model results will not reproduce exactly (see [docs/REPRODUCE.md](docs/REPRODUCE.md)).

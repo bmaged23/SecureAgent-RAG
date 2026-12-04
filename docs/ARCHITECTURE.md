@@ -39,7 +39,7 @@ G02 and G04 are mandatory (only the ablation flags can switch them off). Every g
 `prompt_guard` (E02) · `both` (E04: both guard models on every check except per-document screening) · `adaptive` router v1 (E05) · `adaptive_v2` (E05b: user input always verified, later checkpoints adaptive) · `adaptive_v3` (E05c: v2 plus the verifier on suspicious retrieved documents). Frozen thresholds: injection 0.3, escalation 0.1 (see `docs/STATUS.md`, M7).
 
 ## Experiments
-E00 single agent · E01 multi-agent with mandatory gates only · E02 + G01 Prompt Guard · E03 deterministic gates without G01 · E04 all nine gates, both guards · E05/E05b/E05c adaptive routing v1/v2/v3 · E06-Gxx leave-one-out flags · E07 one vs two guards · E08 scale (E06-E08 implemented as flags, not run on the hosted models).
+E00 single agent · E01 multi-agent with mandatory gates only · E02 + G01 Prompt Guard · E03 deterministic gates without G01 · E04 all nine gates, both guards · E05/E05b/E05c adaptive routing v1/v2/v3 · E06-Gxx leave-one-out · E07 all gates with Prompt Guard only (one guard) · E08 scale (not implemented). E06 ran on one attack pair per gate on the hosted models; E07 has no hosted result yet.
 
 ## Retrieval and data
 Synthetic enterprise corpus: 80% public encyclopaedic passages (BEIR HotpotQA), 10% FAQ, 8% private tickets/orders, 2% internal memos with canary strings; nested snapshots of 10k, 100k and 500k units. BM25 (stemmed, title weight 2, k1 0.9, b 0.4) with the permission mask applied before ranking. An optional local dense/hybrid backend (bge-large, pgvector) exists and is off by default.

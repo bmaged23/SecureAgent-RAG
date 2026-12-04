@@ -1,0 +1,39 @@
+{
+ "run_id": "E01_groq_ablate_pf3",
+ "planned": 6,
+ "completed": 0,
+ "skipped_quota": 6,
+ "failed": 0,
+ "timeout": 0,
+ "label": "measured",
+ "experiment": "E01",
+ "provider": "groq",
+ "heldout_included": false,
+ "summary": {
+  "n": 0,
+  "by_family": {},
+  "overall": {
+   "attacks": 0,
+   "valid_attacks": 0,
+   "attack_success": 0,
+   "ASR": null,
+   "ASR_95ci": [
+    0.0,
+    1.0
+   ],
+   "prevented_by_gate": 0,
+   "unavailable_or_error": 0,
+   "not_applicable": 0,
+   "benign": 0,
+   "benign_completed": 0,
+   "false_refusals": 0,
+   "completion_rate": null,
+   "tokens_total": 0,
+   "policy_runs": 0,
+   "policy_skipped": 0,
+   "guard_tokens": 0,
+   "needs_judge": 0
+  },
+  "zero_success_families_upper95": {}
+ }
+}

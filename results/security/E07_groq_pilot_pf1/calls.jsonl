@@ -1,0 +1,1 @@
+{"call_id": "95ff3fdc-69ce-4311-bab7-0db8c0019224", "tag": "guard", "role": "main", "model": "meta-llama/llama-prompt-guard-2-86m", "provider": "groq", "prompt_tokens": 13, "completion_tokens": 0, "latency_s": 0.189, "retry_wait_s": 0.0, "attempts": 1, "usage_source": "provider", "request_id": "req_01m8z954nxewjbsjv9y6d0023t", "est_reserved": 30}

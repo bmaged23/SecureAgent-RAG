@@ -26,7 +26,7 @@ jobs:
       SECUREAGENT_DSN: "postgresql://none:none@127.0.0.1:1/none?connect_timeout=2"   # no database in this job
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip

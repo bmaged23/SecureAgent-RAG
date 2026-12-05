@@ -54,7 +54,7 @@ def create_app(size: int = 500000, seed: int = 42, config: str = "configs/defaul
     searcher = make_searcher(cfg, ROOT, size, seed)
     state = {"app": App(), "monitor": Monitor(log_path=ROOT / "results/gate_log.jsonl"), "identity": IdentityProvider(),
              "client": Client(cfg, ROOT / f"results/api_{cfg['provider']}"), "conn": connect_rw()}
-    api = FastAPI(title="SecureAgent RAG", version="0.1.0")
+    api = FastAPI(title="SecureAgent RAG", version="0.2.0")
 
     def principal(authorization: str = Header(default="")) -> Principal:
         if not authorization.lower().startswith("bearer "):

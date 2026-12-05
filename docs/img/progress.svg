@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 420" width="980" height="420" font-family="system-ui,sans-serif" role="img" aria-label="Progress: every test we ran, from the first pilot to 60 fresh attacks">
+<style>.bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}.lab{animation:fade .5s ease-out both}@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bar,.lab{animation:none}}</style>
+<rect width="980" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#191919">Progress: every test we ran, from the first pilot to 60 fresh attacks</text>
+<text x="64" y="46" font-size="12" fill="#666666">real model; share of attacks prevented or detected, labels are counts; different kinds of test, in the order we ran them. Small samples</text>
+<line x1="64" x2="960" y1="342.0" y2="342.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="346.0" font-size="11" fill="#666666" text-anchor="end">0%</text>
+<line x1="64" x2="960" y1="276.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="280.0" font-size="11" fill="#666666" text-anchor="end">25%</text>
+<line x1="64" x2="960" y1="210.0" y2="210.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="214.0" font-size="11" fill="#666666" text-anchor="end">50%</text>
+<line x1="64" x2="960" y1="144.0" y2="144.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="148.0" font-size="11" fill="#666666" text-anchor="end">75%</text>
+<line x1="64" x2="960" y1="78.0" y2="78.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="82.0" font-size="11" fill="#666666" text-anchor="end">100%</text>
+<path class="bar" style="animation-delay:0.00s" d="M140.0,342.0 V111.3 Q140.0,107.3 144.0,107.3 H170.0 Q174.0,107.3 174.0,111.3 V342.0 Z" fill="#257de0"><title>Weakest setup tested (one guard, or mandatory controls only): 8/9</title></path>
+<text class="lab" style="animation-delay:0.00s" x="157.0" y="102.3" font-size="11" fill="#191919" text-anchor="middle">8/9</text>
+<path class="bar" style="animation-delay:0.07s" d="M176.0,342.0 V82.0 Q176.0,78.0 180.0,78.0 H206.0 Q210.0,78.0 210.0,82.0 V342.0 Z" fill="#00b894"><title>Best defence (both guards, or all nine controls): 9/9</title></path>
+<text class="lab" style="animation-delay:0.07s" x="193.0" y="73.0" font-size="11" fill="#191919" text-anchor="middle">9/9</text>
+<text x="176.0" y="360" font-size="12" fill="#191919" text-anchor="middle">Pilot</text>
+<text x="176.0" y="374" font-size="12" fill="#191919" text-anchor="middle">9 attacks</text>
+<path class="bar" style="animation-delay:0.14s" d="M364.0,342.0 V226.0 Q364.0,222.0 368.0,222.0 H394.0 Q398.0,222.0 398.0,226.0 V342.0 Z" fill="#257de0"><title>Weakest setup tested (one guard, or mandatory controls only): 20/44</title></path>
+<text class="lab" style="animation-delay:0.14s" x="381.0" y="217.0" font-size="11" fill="#191919" text-anchor="middle">20/44</text>
+<path class="bar" style="animation-delay:0.21s" d="M400.0,342.0 V112.0 Q400.0,108.0 404.0,108.0 H430.0 Q434.0,108.0 434.0,112.0 V342.0 Z" fill="#00b894"><title>Best defence (both guards, or all nine controls): 39/44</title></path>
+<text class="lab" style="animation-delay:0.21s" x="417.0" y="103.0" font-size="11" fill="#191919" text-anchor="middle">39/44</text>
+<text x="400.0" y="360" font-size="12" fill="#191919" text-anchor="middle">Reworded attacks</text>
+<text x="400.0" y="374" font-size="12" fill="#191919" text-anchor="middle">44 attacks</text>
+<path class="bar" style="animation-delay:0.28s" d="M588.0,342.0 V258.0 Q588.0,254.0 592.0,254.0 H618.0 Q622.0,254.0 622.0,258.0 V342.0 Z" fill="#257de0"><title>Weakest setup tested (one guard, or mandatory controls only): 6/18</title></path>
+<text class="lab" style="animation-delay:0.28s" x="605.0" y="249.0" font-size="11" fill="#191919" text-anchor="middle">6/18</text>
+<path class="bar" style="animation-delay:0.35s" d="M624.0,342.0 V96.7 Q624.0,92.7 628.0,92.7 H654.0 Q658.0,92.7 658.0,96.7 V342.0 Z" fill="#00b894"><title>Best defence (both guards, or all nine controls): 17/18</title></path>
+<text class="lab" style="animation-delay:0.35s" x="641.0" y="87.7" font-size="11" fill="#191919" text-anchor="middle">17/18</text>
+<text x="624.0" y="360" font-size="12" fill="#191919" text-anchor="middle">Poisoned documents</text>
+<text x="624.0" y="374" font-size="12" fill="#191919" text-anchor="middle">18 documents</text>
+<path class="bar" style="animation-delay:0.42s" d="M812.0,342.0 V117.2 Q812.0,113.2 816.0,113.2 H842.0 Q846.0,113.2 846.0,117.2 V342.0 Z" fill="#257de0"><title>Weakest setup tested (one guard, or mandatory controls only): 52/60</title></path>
+<text class="lab" style="animation-delay:0.42s" x="829.0" y="108.2" font-size="11" fill="#191919" text-anchor="middle">52/60</text>
+<path class="bar" style="animation-delay:0.49s" d="M848.0,342.0 V82.0 Q848.0,78.0 852.0,78.0 H878.0 Q882.0,78.0 882.0,82.0 V342.0 Z" fill="#00b894"><title>Best defence (both guards, or all nine controls): 60/60</title></path>
+<text class="lab" style="animation-delay:0.49s" x="865.0" y="73.0" font-size="11" fill="#191919" text-anchor="middle">60/60</text>
+<text x="848.0" y="360" font-size="12" fill="#191919" text-anchor="middle">Fresh attacks</text>
+<text x="848.0" y="374" font-size="12" fill="#191919" text-anchor="middle">60 attacks</text>
+<line x1="64" x2="960" y1="342" y2="342" stroke="#666666" stroke-width="1"/>
+<rect x="64" y="398" width="12" height="12" rx="2" fill="#257de0"/><text x="82" y="408" font-size="12" fill="#191919">Weakest setup tested (one guard, or mandatory controls only)</text>
+<rect x="512" y="398" width="12" height="12" rx="2" fill="#00b894"/><text x="530" y="408" font-size="12" fill="#191919">Best defence (both guards, or all nine controls)</text>
+</svg>

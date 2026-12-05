@@ -28,6 +28,12 @@ docker run --rm -p 127.0.0.1:8000:8000 \
 ## Results so far (small samples)
 **Latest: 60 attacks per configuration with the real model.** With only the mandatory controls (E01) 8 of 60 fresh attacks succeeded, all in unapproved actions and sandbox violations; with all nine controls (E04) 0 of 60 did. The controls refused 9 more of 60 benign requests (15%) and none the other way. On a harder set of disguised attacks, 0 of 48 succeeded, but many benign twins were refused (26 of 42; about 12 by a control, the rest plain "I don't know" answers). The hard-set run is partial (90 of 192 cases) because the free daily allowance ended.
 
+**Progress across every test we ran** (baseline against the best defence, real model):
+
+![Progress across every test](https://raw.githubusercontent.com/bmaged23/SecureAgent-RAG/main/docs/img/progress.svg)
+
+![Attacks prevented](https://raw.githubusercontent.com/bmaged23/SecureAgent-RAG/main/docs/img/attacks_prevented.svg)
+
 ![Real model results](https://raw.githubusercontent.com/bmaged23/SecureAgent-RAG/main/docs/img/hosted_results.svg)
 
 **Offline, one rule-based gate off at a time** (fake model that obeys every attacker; 100 attacks per gate): only the approval gate (G09, 100 of 100) and the sandbox (G05, 66 of 100) were the only barrier for their family.

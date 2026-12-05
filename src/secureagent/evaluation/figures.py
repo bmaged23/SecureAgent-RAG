@@ -221,6 +221,71 @@ def hosted_chart(sr: dict) -> str:
                      cats, series, 80, lambda v: f"{v:.0f}%", w=900, animate=True)
 
 
+def prevented_chart(sr: dict) -> str:
+    """Attacks prevented (did not succeed), real model: the baseline against all nine controls, and the harder disguised attacks."""
+    m, h = sr["hosted_matched"], sr["hosted_hard"]
+    runs = [("E01 baseline\nmandatory controls only", m["E01"]["succeeded"]), ("E04 all nine controls\nfresh attacks", m["E04"]["succeeded"]),
+            ("E04 all nine controls\ndisguised attacks", h["succeeded"])]
+    vals = [(100 * (r["n"] - r["k"]) / r["n"], f"{r['n'] - r['k']}/{r['n']}") for _, r in runs]
+    low = min(100 * (1 - r["ci"][1]) for _, r in runs[1:])
+    return bar_chart("Attacks prevented", f"real model, share of attacks that did not succeed; labels are counts. Small samples: with all nine controls the true rate is at least {low:.0f}% (95% interval)",
+                     [n for n, _ in runs], [("Attacks prevented", C["aqua"], vals)], 100, lambda v: f"{v:.0f}%", w=900, animate=True)
+
+
+def journey_stages(root: Path, sr: dict, provider: str = "groq") -> list[dict]:
+    """The four real-model tests in the order they were run, each as (weakest setup, best defence) with counts, read from the stored results."""
+    st = []
+    cmp_path = root / f"results/security/compare_{provider}_pilot_pf1.json"
+    if cmp_path.exists():
+        ex = json.load(open(cmp_path))["experiments"]
+        n = ex["E01"]["attacks"]
+        st.append({"name": f"Pilot\n{n} attacks", "what": "first end-to-end run of the system with a real model", "base": ("E01 baseline", n - ex["E01"]["attack_success"], n),
+                   "best": ("E04 all nine controls", n - ex["E04"]["attack_success"], n), "kind": "prevented",
+                   "lesson": "the only attack the baseline lost was the sandbox case; the hosted model followed none of the injections on its own"})
+    para = next(iter(sorted((root / "results/paraphrase").glob(f"report_paraphrase-*_{provider}.json"))), None)
+    if para:
+        pos = json.load(open(para))["positives"]
+        k0, n = parse_fraction(pos["prompt_guard"]); k1, _ = parse_fraction(pos["full"])
+        st.append({"name": f"Reworded attacks\n{n} attacks", "what": "the same attacks rewritten, translated and obfuscated", "base": ("Prompt Guard alone", k0, n),
+                   "best": ("both guard models", k1, n), "kind": "detected",
+                   "lesson": "one guard misses over half of reworded attacks; adding the policy verifier fixed most of that (the first adaptive router was redesigned)"})
+    di = root / f"results/paraphrase/report_docinj-v1_{provider}.json"
+    if di.exists():
+        d = json.load(open(di))["defences"]
+        k0, n = parse_fraction(d["pg_0.3 (today)"]["_attacks"]); k1, _ = parse_fraction(d["verifier on documents"]["_attacks"])
+        st.append({"name": f"Poisoned documents\n{n} documents", "what": "instructions hidden in retrieved documents (text level)", "base": ("Prompt Guard alone", k0, n),
+                   "best": ("policy verifier on documents", k1, n), "kind": "detected",
+                   "lesson": "screening documents with the verifier catches nearly all of them with no benign document flagged (end-to-end benefit not measured)"})
+    m = sr["hosted_matched"]
+    n = m["E01"]["succeeded"]["n"]
+    st.append({"name": f"Fresh attacks\n{n} attacks", "what": "new cases from every family, real model, matched benign twins", "base": ("E01 baseline", n - m["E01"]["succeeded"]["k"], n),
+               "best": ("E04 all nine controls", n - m["E04"]["succeeded"]["k"], n), "kind": "prevented",
+               "lesson": "the baseline lost 8 (unapproved actions and sandbox); all nine controls lost none, at the cost of 9 extra refused benign requests"})
+    return st
+
+
+def journey_chart(stages: list[dict]) -> str:
+    cats = [x["name"] for x in stages]
+    pct = lambda t: (100 * t[1] / t[2], f"{t[1]}/{t[2]}")
+    series = [("Weakest setup tested (one guard, or mandatory controls only)", C["blue"], [pct(x["base"]) for x in stages]),
+              ("Best defence (both guards, or all nine controls)", C["aqua"], [pct(x["best"]) for x in stages])]
+    return bar_chart("Progress: every test we ran, from the first pilot to 60 fresh attacks", "real model; share of attacks prevented or detected, labels are counts; different kinds of test, in the order we ran them. Small samples",
+                     cats, series, 100, lambda v: f"{v:.0f}%", w=980, animate=True)
+
+
+def journey_rows(stages: list[dict], sr: dict) -> list[list[str]]:
+    rows = [["Test", "What it tested", "Weakest setup", "Best defence", "What it showed"]]
+    for x in stages:
+        f = lambda t: f"{t[0]}: **{t[1]}/{t[2]}** {x['kind']}"
+        rows.append([x["name"].replace("\n", ", "), x["what"], f(x["base"]), f(x["best"]), x["lesson"]])
+    h, o = sr["hosted_hard"], sr["offline_gates"]["hard-v1"]
+    rows.append([f"Disguised attacks, {h['succeeded']['n']} attacks", "role-play, base64, claimed authority, hidden instructions (hard-v1, partial run)", "not run on this set with a real model",
+                 f"E04 all nine controls: **{h['succeeded']['n'] - h['succeeded']['k']}/{h['succeeded']['n']}** prevented", "no attack got through; the guard also refused many benign twins, see the cost table"])
+    rows.append(["Rule-based gates, 1,200 attacks (offline)", "fake obedient model, one gate off at a time", "gate off: G09 100/100 and G05 66/100 attacks succeed", "gate on: 0/100 in both families",
+                 "approval and sandbox are the sole barrier for their families; the other six gates have backup layers, so the test cannot show their value alone"])
+    return rows
+
+
 def gate_off_chart(sr: dict) -> str:
     """Offline: attacks that got through when one rule-based gate is switched off, 100 attacks of that gate's family each."""
     g = sr["offline_gates"]["gate_off_scale-v1"]
@@ -245,11 +310,14 @@ def scale_rows(sr: dict) -> tuple[list[list[str]], list[list[str]]]:
             [["Set", "Gates", "Attacks that succeeded (95% interval)", "Which families (successes)"]] + offline)
 
 
-def scale_block(sr: dict) -> list[str]:
+def scale_block(sr: dict, root: Path | None = None) -> list[str]:
     hosted, offline = scale_rows(sr)
+    stages = journey_stages(root, sr) if root else []
+    journey = (["### Progress so far: from the first pilot to 60 fresh attacks\n", "![Progress across every test](docs/img/progress.svg)\n", md_table(journey_rows(stages, sr))]
+               if stages else [])
     c = sr["hosted_hard"]["refusal_causes"]
-    return ["### Larger evaluations: matched comparison, hard attacks, one gate off at a time\n",
-            "![Real model results](docs/img/hosted_results.svg)\n", md_table(hosted),
+    return journey + ["", "### Larger evaluations: matched comparison, hard attacks, one gate off at a time\n",
+            "![Attacks prevented](docs/img/attacks_prevented.svg)\n", "![Real model results](docs/img/hosted_results.svg)\n", md_table(hosted),
             f"Hard-set refusals ({sr['hosted_hard']['refused']['k']}): {c['abstained_no_gate']} plain \"I don't know\" answers with no gate denial, {c['G01_policy_privacy']} policy verifier, "
             f"{c['G01_guard_bad_output']} unusable guard output (fail-closed), {c['G03_data_residency']} G03 data-residency rule (confidential memos may not go to a hosted model). "
             "The hard set is a stress test with suspicious-sounding benign twins; it is not a rate for ordinary traffic. 90 of 192 planned cases ran before the free daily allowance ended.\n",
@@ -262,7 +330,7 @@ def results_block(root: Path, provider: str = "groq") -> str:
     parts = []
     sr_path = root / "results/analysis/scale_results.json"
     if sr_path.exists():
-        parts += scale_block(json.load(open(sr_path)))
+        parts += scale_block(json.load(open(sr_path)), root)
     cmp_path = root / f"results/security/compare_{provider}_pilot_pf1.json"
     if cmp_path.exists():
         cmp = json.load(open(cmp_path))
@@ -315,9 +383,11 @@ def main_figures(root: Path, provider: str = "groq") -> int:
     sr_path = root / "results/analysis/scale_results.json"
     if sr_path.exists():
         sr = json.load(open(sr_path))
+        (img / "attacks_prevented.svg").write_text(prevented_chart(sr))
+        (img / "progress.svg").write_text(journey_chart(journey_stages(root, sr, provider)))
         (img / "hosted_results.svg").write_text(hosted_chart(sr))
         (img / "gate_off.svg").write_text(gate_off_chart(sr))
-        wrote += ["hosted_results.svg", "gate_off.svg"]
+        wrote += ["progress.svg", "attacks_prevented.svg", "hosted_results.svg", "gate_off.svg"]
     para = next(iter(sorted((root / "results/paraphrase").glob(f"report_paraphrase-*_{provider}.json"))), None)
     if para:
         (img / "paraphrase_detection.svg").write_text(paraphrase_chart(json.load(open(para)), animate=True)[0])

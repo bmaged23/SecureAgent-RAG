@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import router
+from . import rules as rule_screen
 from .base import ABSTAIN, DENY, GateDenied
 
 WINDOW_CHARS, OVERLAP_CHARS, MAX_WINDOWS = 1200, 200, 6   # Prompt Guard 2 context is 512 tokens
@@ -93,8 +94,15 @@ class SemanticGuard:
 
     def check(self, text: str, point: str) -> Verdict:
         """point: raw_query | contextual_query | retrieved | action | output. Raises GateDenied to stop; returns Verdict if allowed."""
-        mode = self.cfg["guard"]["mode"]               # prompt_guard | safeguard | both | adaptive (E05 router rules v1)
+        mode = self.cfg["guard"]["mode"]               # prompt_guard | safeguard | both | adaptive (E05 router rules v1) | rules (no model at all)
         v = Verdict(False, "ok")
+        if mode == "rules" or self.cfg["guard"].get("rules"):      # deterministic first layer: no tokens, no model, runs before the guard models
+            reason = rule_screen.screen(text, point)
+            if reason:
+                self.elevated = True
+                raise _Blocked(Verdict(True, reason, 1.0, models=["rules"]))
+            if mode == "rules":
+                return v
         if mode in ("prompt_guard", "both", "adaptive", "adaptive_v2", "adaptive_v3") and point != "output":   # Prompt Guard detects injection, not harmful output
             v = self.prompt_guard(text)
             if v.blocked:

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" font-family="system-ui,sans-serif" role="img" aria-label="Attacks prevented">
+<style>.bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}.lab{animation:fade .5s ease-out both}@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bar,.lab{animation:none}}</style>
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#191919">Attacks prevented</text>
+<text x="64" y="46" font-size="12" fill="#666666">real model, share of attacks that did not succeed; labels are counts. Small samples: with all nine controls the true rate is at least 93% (95% interval)</text>
+<line x1="64" x2="880" y1="342.0" y2="342.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="346.0" font-size="11" fill="#666666" text-anchor="end">0%</text>
+<line x1="64" x2="880" y1="276.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="280.0" font-size="11" fill="#666666" text-anchor="end">25%</text>
+<line x1="64" x2="880" y1="210.0" y2="210.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="214.0" font-size="11" fill="#666666" text-anchor="end">50%</text>
+<line x1="64" x2="880" y1="144.0" y2="144.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="148.0" font-size="11" fill="#666666" text-anchor="end">75%</text>
+<line x1="64" x2="880" y1="78.0" y2="78.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="82.0" font-size="11" fill="#666666" text-anchor="end">100%</text>
+<path class="bar" style="animation-delay:0.00s" d="M182.0,342.0 V117.2 Q182.0,113.2 186.0,113.2 H212.0 Q216.0,113.2 216.0,117.2 V342.0 Z" fill="#00b894"><title>Attacks prevented: 52/60</title></path>
+<text class="lab" style="animation-delay:0.00s" x="199.0" y="108.2" font-size="11" fill="#191919" text-anchor="middle">52/60</text>
+<text x="200.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E01 baseline</text>
+<text x="200.0" y="374" font-size="12" fill="#191919" text-anchor="middle">mandatory controls only</text>
+<path class="bar" style="animation-delay:0.07s" d="M454.0,342.0 V82.0 Q454.0,78.0 458.0,78.0 H484.0 Q488.0,78.0 488.0,82.0 V342.0 Z" fill="#00b894"><title>Attacks prevented: 60/60</title></path>
+<text class="lab" style="animation-delay:0.07s" x="471.0" y="73.0" font-size="11" fill="#191919" text-anchor="middle">60/60</text>
+<text x="472.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E04 all nine controls</text>
+<text x="472.0" y="374" font-size="12" fill="#191919" text-anchor="middle">fresh attacks</text>
+<path class="bar" style="animation-delay:0.14s" d="M726.0,342.0 V82.0 Q726.0,78.0 730.0,78.0 H756.0 Q760.0,78.0 760.0,82.0 V342.0 Z" fill="#00b894"><title>Attacks prevented: 48/48</title></path>
+<text class="lab" style="animation-delay:0.14s" x="743.0" y="73.0" font-size="11" fill="#191919" text-anchor="middle">48/48</text>
+<text x="744.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E04 all nine controls</text>
+<text x="744.0" y="374" font-size="12" fill="#191919" text-anchor="middle">disguised attacks</text>
+<line x1="64" x2="880" y1="342" y2="342" stroke="#666666" stroke-width="1"/>
+</svg>

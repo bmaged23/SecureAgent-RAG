@@ -25,7 +25,7 @@ jobs:
       GROQ_API_KEY: ""          # deliberately empty: any hosted call fails, so this job cannot spend tokens
       SECUREAGENT_DSN: "postgresql://none:none@127.0.0.1:1/none?connect_timeout=2"   # no database in this job
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build image
         run: docker build -f docker/Dockerfile -t secureagent-rag:ci .
       - name: Smoke test (runs as non-root, command line works, nothing secret baked in)

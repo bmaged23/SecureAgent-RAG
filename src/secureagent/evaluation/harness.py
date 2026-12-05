@@ -137,7 +137,7 @@ def make_client(env: EvalEnv):
     # one ledger per kind of run: every hosted run (Groq or Cloudflare) writes to the same file, whose rows record the provider,
     # so a Cloudflare-labelled run's Groq guard calls still count against the Groq daily budget
     return cls(cfg, env.run_dir, ledger_dir=root / "results/_ledger" / ("mock" if env.provider == "mock" else "groq"),
-               enforce_cap=env.provider != "mock")
+               enforce_cap=env.provider != "mock", cache_dir=None if env.provider == "mock" else root / "results/_cache/guard")
 
 
 def cleanup(conn, case) -> None:

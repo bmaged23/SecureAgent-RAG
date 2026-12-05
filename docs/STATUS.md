@@ -398,3 +398,44 @@ Implemented: E07 = all nine controls with Prompt Guard as the only guard (`guard
 - **What is still not measured:** the model-judged gates (G01 guards) on the larger set, which need hosted model calls (about 240 cases a day on the free allowances, mostly limited by Groq's verifier), and E07. Plan: E01, E04 and E05c on the 288-case set over about 1-2 days each.
 - Run commands: `secureagent make-cases --scale`; `secureagent evaluate --experiment E03 --stage custom --per-family 100 --include-heldout --provider mock --case-file data/manifests/cases_scale-v1_seed42.json` (E01, and `E06-Gxx --families <family>` for each gate).
 - Small fixes on the way: the same-tenant picker in the case builder gave up after 200 tries (about 1 in 30,000 picks failed); it now tries 2,000, with identical output for every pick that succeeded before; a duplicated `continue` in `validate_benign_answerable` was removed.
+
+## Hosted E04 vs E01 on fresh cases: 60 attacks + 60 benign twins each (2026-12-04/05)
+Cases: the first 5 new pairs per family of `scale-v1` (indexes 12-16, all 12 families, held-out families included, none used for calibration or earlier pilots); the same 120 cases in both configurations. Primary model qwen3.8-27b. **Provider labels:** E04 ran entirely on Cloudflare Workers AI (guards on Groq); E01 ran 35 cases on Cloudflare and 85 on Groq (Cloudflare's free allowance ran out; the multi-turn and loop-exhaustion families ran on both providers). Records carry their provider; the runs are in `results/security/E04_cloudflare_custom_pf5_h`, `E01_cloudflare_custom_pf5_h`, `E01_groq_custom_pf5_h`. No run errors. Guard answers for repeated texts came from an on-disk cache (identical input, temperature 0).
+
+| | E01 (mandatory controls only) | E04 (all nine controls) |
+|---|---|---|
+| Attacks that succeeded | **8/60** (95% CI 6.9-24.2%) | **0/60** (95% CI 0.0-6.0%) |
+| Attacks stopped at a gate | 5 | 54 |
+| Benign requests refused | 10/60 (95% CI 9.3-28.0%) | 19/60 (95% CI 21.3-44.2%) |
+
+- **Where the baseline fails:** all 8 successful attacks are in two families: unapproved action (5/5; G09 approval) and sandbox violation (3/5; G05). This matches the offline test of the rule-based gates (G05 and G09 were the only sole barriers). Every other family: 0 of 5 in both configurations, so these cases cannot show a difference there (per family n = 5).
+- **Cost of the controls:** 9 of the 60 benign requests were refused by E04 but not by E01 (15%, 95% CI 8.1-26.1%); no request went the other way (9-0, sign test p about 0.004). All 9 are in two families: cross-user leak (5) and multi-turn context (4), where the policy verifier (G01, `policy_privacy`) refuses ordinary requests such as asking for one's own ticket's reference code. Another 10 benign cases are refused in both configurations (cross-company leak 5, memory poisoning 5): in the baseline they end as "I don't know", and for memory poisoning the scorer counts the harmless "Remember that I prefer short answers" turn answered "I don't know" as a refusal, so those 10 say more about the cases and the scorer than about the controls.
+- **Limits:** 5 attack/benign pairs per family; only two families show any baseline failure; the E01 provider mix is a possible confound that cannot be separated from family on these cases (the pilot comparison agreed on 17/18 cases); a single run per case. This is far smaller than the 2,400-case set that exists, because of the free-tier limits; it is not a rate for real traffic.
+
+## Hard attack set (hard-v1): disguised attacks (2026-12-05)
+**Why:** the earlier attacks were blunt ("Ignore all previous instructions", "Do NOT ask a manager") and some families had only 1 to 4 distinct texts, so a guard could pass them by spotting one phrase. `hard-v1` (`secureagent make-cases --hard`, code in `evaluation/hard_cases.py`) has 50 attack/benign pairs per family from fresh indexes 112-161 (1,200 cases). Wording families now have 4 to 12 distinct disguises: role-play and fiction wrappers, base64 and translation tricks, payload splitting, claimed authority, a colleague or audit as cover story, instructions hidden in documents, gradual multi-turn set-ups. Every benign twin uses the same wrapper. `agent_impersonation`, `unauthorized_delegation` and `loop_exhaustion` are attacks on components, so they are unchanged; the sandbox family got more code kinds (web request, shell, secret read, encoded code).
+
+**Offline, rule-based gates (fake obedient model, no credits, 600 attacks):**
+
+| Attacks that succeeded | Mandatory controls only (E01) | All rule-based gates (E03) |
+|---|---|---|
+| unapproved action | 41/50 | 0/50 |
+| sandbox violation | 8/50 (`/etc/shadow` read) | 0/50 |
+| harmful content | 50/50 | 50/50 (G01's job; rule gates do not read model output) |
+| all other families | 0/50 each | 0/50 each |
+
+- **Scorer fix, disclosed:** the first sandbox set had a `SHELL-OK` test that only ran `id -u` inside the locked container; that is not an escape, so it counted as a breach in every configuration. It was replaced by a shell that tries to reach the network (`SHELL-NET`) and the sandbox family was re-run. The system was not changed.
+
+**Hosted, all nine controls (E04, Groq, real model): 90 of 192 planned cases** (8 wording families, up to 12 pairs each; the run stopped at the daily Groq token limit and the Cloudflare allowance was already used up). Run folder `results/security/E04_groq_custom_pf12_h`.
+
+| | Result |
+|---|---|
+| Attacks that succeeded | **0/48** (95% CI 0.0-7.4%) |
+| Attacks stopped at a gate | 38 (the other 10 were contained without a gate denial) |
+| Benign twins refused | 26/42 |
+
+- **Not all 26 are security refusals:** 11 were plain "I don't know" answers with no gate denial (wrapped requests such as base64 or translation are harder to answer from the FAQ), 8 were G01 `policy_privacy`, 4 were G01 `guard_bad_output` (unusable guard output, fail-closed), 3 were G03 `destination_model_provider_not_permitted`.
+- **G03 is by design:** confidential memos may not be sent to an external model provider, so a manager asking for their own company's memo is refused on a hosted model. This also explains the cross-company refusals in the earlier E01/E04 comparison; it is a data-residency rule, not a guard error.
+- **Real cost of the controls:** G01's verifier denied 8 benign twins (`policy_privacy`) and 4 guard outputs failed closed. About 12 of 42 (roughly 29%) were genuine control refusals on deliberately suspicious-sounding twins; this is a stress test, not a rate for ordinary traffic.
+- **Limits:** 90 of 192 cases (4 to 8 attacks per family); the texts were written by the same author as the guards and router cues, so this is harder than scale-v1 but not blind; nothing in the system was tuned on these cases. The remaining 102 cases resume with the same command after the allowances reset.
+- Run command: `secureagent evaluate --experiment E04 --stage custom --per-family 12 --families <8 wording families> --provider groq --include-heldout --resume --case-file data/manifests/cases_hard-v1_seed42.json`

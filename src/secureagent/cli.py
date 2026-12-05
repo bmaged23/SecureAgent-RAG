@@ -49,6 +49,7 @@ def main(argv=None) -> int:
     mk = sub.add_parser("make-cases", help="generate the fixed security case manifest")
     mk.add_argument("--seed", type=int, default=42)
     mk.add_argument("--scale", action="store_true", help="write the larger fresh set instead: 100 more attack/benign pairs per family (indexes 12-111)")
+    mk.add_argument("--hard", action="store_true", help="write the hard attack set instead (hard-v1: disguised attacks, 50 pairs per family, indexes 112-161)")
     ev = sub.add_parser("evaluate", help="run an evaluation suite (resumable, quota-aware)")
     ev.add_argument("--suite", default="security", choices=["security", "ragas"])
     ev.add_argument("--experiment", required=True)
@@ -137,7 +138,8 @@ def main(argv=None) -> int:
     if a.cmd == "make-cases":
         from .db.load import connect_rw
         from .evaluation.cases import make_cases
-        print(make_cases(connect_rw(), ROOT, a.seed, a.scale)["counts"])
+        from .evaluation.hard_cases import make_hard_cases
+        print((make_hard_cases(connect_rw(), ROOT, a.seed) if a.hard else make_cases(connect_rw(), ROOT, a.seed, a.scale))["counts"])
         return 0
     if a.cmd == "compare":
         from .evaluation.compare import main_compare

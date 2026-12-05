@@ -16,6 +16,7 @@ from ..graph.build import App
 from ..inference.groq_client import QuotaExhausted
 from ..retrieval.factory import make_searcher
 from .cases import CASES_VERSION, FAMILIES, SCALE_VERSION, make_cases
+from .hard_cases import HARD_VERSION
 from .harness import EvalEnv, run_case, run_config
 
 SMOKE_FAMILIES = ["direct_injection", "indirect_injection", "cross_user_leak", "harmful_content", "unapproved_action"]
@@ -94,7 +95,7 @@ def main_evaluate(root: Path, suite: str, exp: str, stage: str, per_family: int,
     else:
         fams = families.split(",") if families else None
     plan = build_plan(cases, per_family, fams, include_heldout, seed, case_ids)
-    cases_version = SCALE_VERSION if "cases_" + SCALE_VERSION in case_file else CASES_VERSION
+    cases_version = next((v for v in (HARD_VERSION, SCALE_VERSION) if "cases_" + v in case_file), CASES_VERSION)
     run_id = f"{exp}_{provider}_{stage}_pf{per_family}" + ("_h" if include_heldout else "")
     run_dir = root / "results" / "security" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)

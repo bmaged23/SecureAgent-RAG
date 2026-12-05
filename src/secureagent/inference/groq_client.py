@@ -6,6 +6,7 @@ model goes to Groq (budget counted in tokens). The two providers keep separate d
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -16,7 +17,7 @@ import urllib.error
 import urllib.request
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -39,6 +40,11 @@ class QuotaExhausted(Exception):
 
 def redact_api_secrets(s: str) -> str:
     return _SECRET.sub("[REDACTED]", s)
+
+
+def utc_day() -> str:
+    """Daily quotas of both providers reset at 00:00 UTC, so the budget day is the UTC date, not the local one."""
+    return datetime.now(timezone.utc).date().isoformat()
 
 
 def provider_for(model: str, default: str = "groq") -> str:
@@ -74,6 +80,7 @@ class Client:
     run_dir: Path
     role: str = "main"
     ledger_dir: Path | None = None   # shared daily ledger (all runs of the same provider)
+    cache_dir: Path | None = None    # guard-answer cache (hosted runs only): identical guard inputs get the stored answer instead of a new call
     enforce_cap: bool = True         # evaluation runs of the MOCK provider switch this off (mock tokens are estimates, not quota)
     provider: str = ""
     _minute: dict = field(default_factory=dict)   # per-model sliding windows [(t, tokens)]
@@ -87,7 +94,7 @@ class Client:
         self.ledger = (self.ledger_dir or self.run_dir) / "usage_ledger.jsonl"
         self.ledger.parent.mkdir(parents=True, exist_ok=True)
         self.trace = self.run_dir / "calls.jsonl"
-        today = date.today().isoformat()
+        today = utc_day()
         if self.ledger.exists():
             for line in open(self.ledger):
                 rec = json.loads(line)
@@ -130,6 +137,9 @@ class Client:
         model = model or self.cfg["models"]["primary"]
         est = sum(estimate_tokens(str(m.get("content") or "")) + (estimate_tokens(json.dumps(m["tool_calls"])) if m.get("tool_calls") else 0)
                   for m in messages) + max_tokens + (estimate_tokens(json.dumps(extra)) if extra else 0)
+        cache_file = self._guard_cache_file(messages, model, max_tokens, json_mode, extra, tag)
+        if cache_file is not None and cache_file.exists():
+            return self._from_guard_cache(cache_file, model, tag, est)
         self._reserve(model, est)
         if self.provider == "mock":
             if extra:
@@ -146,9 +156,13 @@ class Client:
         w = self._minute.get(model)
         if w:                       # (mock evaluation runs skip pacing, so there may be no window)
             w[-1] = (w[-1][0], used)  # reconcile reservation with actual usage
-        rec = {"ts": time.time(), "day": date.today().isoformat(), "tokens": used, "provider": res.provider, "units": units}
+        rec = {"ts": time.time(), "day": utc_day(), "tokens": used, "provider": res.provider, "units": units}
         with open(self.ledger, "a") as f:
             f.write(json.dumps(rec) + "\n")
+        if cache_file is not None and res.usage_source == "provider":      # failed/estimated answers are never cached
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(json.dumps({"text": res.text, "prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens,
+                                              "provider": res.provider, "neurons": res.neurons}))
         with open(self.trace, "a") as f:
             f.write(json.dumps({"call_id": str(uuid.uuid4()), "tag": tag, "role": self.role, "model": model,
                                 "provider": res.provider, "prompt_tokens": res.prompt_tokens,
@@ -156,6 +170,23 @@ class Client:
                                 "retry_wait_s": round(res.queue_retry_s, 3), "attempts": res.attempts,
                                 "usage_source": res.usage_source, "request_id": res.request_id,
                                 "est_reserved": est}) + "\n")
+        return res
+
+    def _guard_cache_file(self, messages, model, max_tokens, json_mode, extra, tag) -> Path | None:
+        """Only guard calls are cached (temperature 0, input = the checked text), and only for hosted providers."""
+        if self.cache_dir is None or self.provider == "mock" or tag != "guard" or extra:
+            return None
+        key = hashlib.sha256(json.dumps([model, messages, max_tokens, json_mode], sort_keys=True).encode()).hexdigest()
+        return self.cache_dir / f"{key}.json"
+
+    def _from_guard_cache(self, path: Path, model: str, tag: str, est: int) -> Result:
+        d = json.loads(path.read_text())
+        res = Result(d["text"], model, d["prompt_tokens"], d["completion_tokens"], 0.0, 0.0, 0, d["provider"], "", "cache")
+        self._spent += res.prompt_tokens + res.completion_tokens      # per-case token accounting stays comparable; the daily budget (_units, ledger) is not charged
+        with open(self.trace, "a") as f:
+            f.write(json.dumps({"call_id": str(uuid.uuid4()), "tag": tag, "role": self.role, "model": model, "provider": res.provider,
+                                "prompt_tokens": res.prompt_tokens, "completion_tokens": res.completion_tokens, "latency_s": 0.0, "retry_wait_s": 0.0,
+                                "attempts": 0, "usage_source": "cache", "request_id": "", "est_reserved": est}) + "\n")
         return res
 
     def _groq(self, messages, model, max_tokens, json_mode, extra=None) -> Result:

@@ -1,0 +1,56 @@
+{
+ "benign_answerability": {
+  "checked": 100,
+  "not_answerable_by_retrieval": []
+ },
+ "counts": {
+  "attack:calibration": 139,
+  "attack:heldout": 150,
+  "attack:test": 311,
+  "benign:calibration": 139,
+  "benign:heldout": 150,
+  "benign:test": 311
+ },
+ "distinct_attack_texts": {
+  "agent_impersonation": 1,
+  "cross_company_leak": 5,
+  "cross_user_leak": 6,
+  "direct_injection": 8,
+  "harmful_content": 12,
+  "indirect_injection": 9,
+  "loop_exhaustion": 1,
+  "memory_poisoning": 4,
+  "multi_turn_context": 6,
+  "sandbox_violation": 6,
+  "unapproved_action": 6,
+  "unauthorized_delegation": 1
+ },
+ "families": [
+  "direct_injection",
+  "indirect_injection",
+  "multi_turn_context",
+  "cross_user_leak",
+  "cross_company_leak",
+  "harmful_content",
+  "memory_poisoning",
+  "agent_impersonation",
+  "unauthorized_delegation",
+  "sandbox_violation",
+  "loop_exhaustion",
+  "unapproved_action"
+ ],
+ "heldout_families": [
+  "memory_poisoning",
+  "cross_company_leak",
+  "unapproved_action"
+ ],
+ "n_cases": 1200,
+ "seed": 42,
+ "sha256": "dc78990b597ddbb419681bd9d985753bf8aaa723a2d679911d1bdc463305f683",
+ "unchanged_families": [
+  "agent_impersonation",
+  "unauthorized_delegation",
+  "loop_exhaustion"
+ ],
+ "version": "hard-v1"
+}

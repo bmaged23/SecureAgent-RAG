@@ -80,6 +80,7 @@ def main(argv=None) -> int:
     ab = sub.add_parser("ablate-report", help="E06: table of what happens to each gate's attack pair when only that gate is off (no model calls)")
     ab.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
+    sub.add_parser("scale-report", help="summarise the larger evaluations from the run folders into results/analysis/scale_results.json (no model calls)")
     fg = sub.add_parser("figures", help="animated SVG figures in docs/img and the results section of README.md, from stored results (no model calls)")
     fg.add_argument("--provider", default="groq", choices=["mock", "groq"])
 
@@ -156,6 +157,9 @@ def main(argv=None) -> int:
     if a.cmd == "ablate-report":
         from .evaluation.ablate_report import main_ablate_report
         return main_ablate_report(ROOT, a.provider)
+    if a.cmd == "scale-report":
+        from .evaluation.scale_report import main_scale_report
+        return main_scale_report(ROOT)
     if a.cmd == "figures":
         from .evaluation.figures import main_figures
         return main_figures(ROOT, a.provider)

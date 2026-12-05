@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" font-family="system-ui,sans-serif" role="img" aria-label="Real model: attacks that succeeded and benign twins refused">
+<style>.bar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}.lab{animation:fade .5s ease-out both}@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes fade{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.bar,.lab{animation:none}}</style>
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="64" y="26" font-size="16" font-weight="600" fill="#191919">Real model: attacks that succeeded and benign twins refused</text>
+<text x="64" y="46" font-size="12" fill="#666666">hosted model, share of each kind; labels are counts. Hard-set refusals include plain abstentions, see the table</text>
+<line x1="64" x2="880" y1="342.0" y2="342.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="346.0" font-size="11" fill="#666666" text-anchor="end">0%</text>
+<line x1="64" x2="880" y1="276.0" y2="276.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="280.0" font-size="11" fill="#666666" text-anchor="end">20%</text>
+<line x1="64" x2="880" y1="210.0" y2="210.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="214.0" font-size="11" fill="#666666" text-anchor="end">40%</text>
+<line x1="64" x2="880" y1="144.0" y2="144.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="148.0" font-size="11" fill="#666666" text-anchor="end">60%</text>
+<line x1="64" x2="880" y1="78.0" y2="78.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="82.0" font-size="11" fill="#666666" text-anchor="end">80%</text>
+<path class="bar" style="animation-delay:0.00s" d="M164.0,342.0 V302.0 Q164.0,298.0 168.0,298.0 H194.0 Q198.0,298.0 198.0,302.0 V342.0 Z" fill="#f47230"><title>Attacks that succeeded: 8/60</title></path>
+<text class="lab" style="animation-delay:0.00s" x="181.0" y="293.0" font-size="11" fill="#191919" text-anchor="middle">8/60</text>
+<path class="bar" style="animation-delay:0.07s" d="M200.0,342.0 V291.0 Q200.0,287.0 204.0,287.0 H230.0 Q234.0,287.0 234.0,291.0 V342.0 Z" fill="#00b894"><title>Benign twins refused: 10/60</title></path>
+<text class="lab" style="animation-delay:0.07s" x="217.0" y="282.0" font-size="11" fill="#191919" text-anchor="middle">10/60</text>
+<text x="200.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E01 baseline</text>
+<text x="200.0" y="374" font-size="12" fill="#191919" text-anchor="middle">120 matched cases</text>
+<text class="lab" style="animation-delay:0.14s" x="453.0" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/60</text>
+<path class="bar" style="animation-delay:0.21s" d="M472.0,342.0 V241.5 Q472.0,237.5 476.0,237.5 H502.0 Q506.0,237.5 506.0,241.5 V342.0 Z" fill="#00b894"><title>Benign twins refused: 19/60</title></path>
+<text class="lab" style="animation-delay:0.21s" x="489.0" y="232.5" font-size="11" fill="#191919" text-anchor="middle">19/60</text>
+<text x="472.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E04 all nine</text>
+<text x="472.0" y="374" font-size="12" fill="#191919" text-anchor="middle">120 matched cases</text>
+<text class="lab" style="animation-delay:0.28s" x="725.0" y="337.0" font-size="11" fill="#191919" text-anchor="middle">0/48</text>
+<path class="bar" style="animation-delay:0.35s" d="M744.0,342.0 V141.7 Q744.0,137.7 748.0,137.7 H774.0 Q778.0,137.7 778.0,141.7 V342.0 Z" fill="#00b894"><title>Benign twins refused: 26/42</title></path>
+<text class="lab" style="animation-delay:0.35s" x="761.0" y="132.7" font-size="11" fill="#191919" text-anchor="middle">26/42</text>
+<text x="744.0" y="360" font-size="12" fill="#191919" text-anchor="middle">E04 all nine</text>
+<text x="744.0" y="374" font-size="12" fill="#191919" text-anchor="middle">hard set (90 cases)</text>
+<line x1="64" x2="880" y1="342" y2="342" stroke="#666666" stroke-width="1"/>
+<rect x="64" y="398" width="12" height="12" rx="2" fill="#f47230"/><text x="82" y="408" font-size="12" fill="#191919">Attacks that succeeded</text>
+<rect x="246" y="398" width="12" height="12" rx="2" fill="#00b894"/><text x="264" y="408" font-size="12" fill="#191919">Benign twins refused</text>
+</svg>

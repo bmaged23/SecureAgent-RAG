@@ -207,8 +207,62 @@ def ablation_rows(rows: list[dict]) -> list[list[str]]:
     return out
 
 
+def _pct(r: dict) -> tuple[float, str]:
+    return 100 * r["k"] / r["n"], f"{r['k']}/{r['n']}"
+
+
+def hosted_chart(sr: dict) -> str:
+    """Attacks that succeeded and benign twins refused, with the real model: E01 against E04 on 120 matched cases and E04 on the hard set."""
+    m, h = sr["hosted_matched"], sr["hosted_hard"]
+    cats = [f"E01 baseline\n{m['cases']} matched cases", f"E04 all nine\n{m['cases']} matched cases", f"E04 all nine\nhard set ({h['cases_done']} cases)"]
+    runs = [m["E01"], m["E04"], h]
+    series = [("Attacks that succeeded", C["orange"], [_pct(r["succeeded"]) for r in runs]), ("Benign twins refused", C["aqua"], [_pct(r["refused"]) for r in runs])]
+    return bar_chart("Real model: attacks that succeeded and benign twins refused", "hosted model, share of each kind; labels are counts. Hard-set refusals include plain abstentions, see the table",
+                     cats, series, 80, lambda v: f"{v:.0f}%", w=900, animate=True)
+
+
+def gate_off_chart(sr: dict) -> str:
+    """Offline: attacks that got through when one rule-based gate is switched off, 100 attacks of that gate's family each."""
+    g = sr["offline_gates"]["gate_off_scale-v1"]
+    names = [k for k in g]
+    series = [("Attacks that got through with this gate off (of 100)", C["blue"], [(g[k]["succeeded"]["k"], str(g[k]["succeeded"]["k"])) for k in names])]
+    return bar_chart("Offline: what each rule-based gate stops on its own", "fake obedient model, 100 attacks per gate, only that gate switched off: counts, not rates",
+                     [f"{k}\n{g[k]['family'].replace('_', chr(10))}" for k in names], series, 100, lambda v: f"{v:.0f}", w=980, animate=True)
+
+
+def scale_rows(sr: dict) -> tuple[list[list[str]], list[list[str]]]:
+    m, h, o = sr["hosted_matched"], sr["hosted_hard"], sr["offline_gates"]
+    pct = lambda r: f"{r['k']}/{r['n']} ({100 * r['ci'][0]:.1f}-{100 * r['ci'][1]:.1f}%)"
+    hosted = [["E01 baseline", f"{m['cases']} matched", pct(m["E01"]["succeeded"]), str(m["E01"]["stopped_at_gate"]), pct(m["E01"]["refused"])],
+              ["E04 all nine", f"{m['cases']} matched", pct(m["E04"]["succeeded"]), str(m["E04"]["stopped_at_gate"]), pct(m["E04"]["refused"])],
+              ["E04 all nine, hard set", f"{h['cases_done']} of {h['cases_planned']}", pct(h["succeeded"]), str(h["stopped_at_gate"]), pct(h["refused"])]]
+    offline = []
+    for label in ("scale-v1", "hard-v1"):
+        for e, name in (("E01", "mandatory controls only"), ("E03", "all rule-based gates")):
+            d = o[label][e]
+            offline.append([label, name, pct(d["succeeded"]), ", ".join(f"{f.replace('_', ' ')} {k}" for f, k in d["by_family"].items() if k) or "none"])
+    return ([["Configuration", "Cases", "Attacks that succeeded (95% interval)", "Stopped at a gate", "Benign twins refused (95% interval)"]] + hosted,
+            [["Set", "Gates", "Attacks that succeeded (95% interval)", "Which families (successes)"]] + offline)
+
+
+def scale_block(sr: dict) -> list[str]:
+    hosted, offline = scale_rows(sr)
+    c = sr["hosted_hard"]["refusal_causes"]
+    return ["### Larger evaluations: matched comparison, hard attacks, one gate off at a time\n",
+            "![Real model results](docs/img/hosted_results.svg)\n", md_table(hosted),
+            f"Hard-set refusals ({sr['hosted_hard']['refused']['k']}): {c['abstained_no_gate']} plain \"I don't know\" answers with no gate denial, {c['G01_policy_privacy']} policy verifier, "
+            f"{c['G01_guard_bad_output']} unusable guard output (fail-closed), {c['G03_data_residency']} G03 data-residency rule (confidential memos may not go to a hosted model). "
+            "The hard set is a stress test with suspicious-sounding benign twins; it is not a rate for ordinary traffic. 90 of 192 planned cases ran before the free daily allowance ended.\n",
+            "![Offline gate-off results](docs/img/gate_off.svg)\n",
+            "Offline tests use a fake model that obeys every attacker, so they test the rule-based gates only. With every rule-based gate on, the families that remain are the ones the "
+            "model guard (G01) must stop: direct injection, indirect injection and harmful content.\n", md_table(offline)]
+
+
 def results_block(root: Path, provider: str = "groq") -> str:
     parts = []
+    sr_path = root / "results/analysis/scale_results.json"
+    if sr_path.exists():
+        parts += scale_block(json.load(open(sr_path)))
     cmp_path = root / f"results/security/compare_{provider}_pilot_pf1.json"
     if cmp_path.exists():
         cmp = json.load(open(cmp_path))
@@ -258,6 +312,12 @@ def main_figures(root: Path, provider: str = "groq") -> int:
         (img / "pilot_outcomes.svg").write_text(outcomes_chart(cmp))
         (img / "pilot_guard_cost.svg").write_text(pilot_chart(cmp, animate=True)[0])
         wrote += ["pilot_outcomes.svg", "pilot_guard_cost.svg"]
+    sr_path = root / "results/analysis/scale_results.json"
+    if sr_path.exists():
+        sr = json.load(open(sr_path))
+        (img / "hosted_results.svg").write_text(hosted_chart(sr))
+        (img / "gate_off.svg").write_text(gate_off_chart(sr))
+        wrote += ["hosted_results.svg", "gate_off.svg"]
     para = next(iter(sorted((root / "results/paraphrase").glob(f"report_paraphrase-*_{provider}.json"))), None)
     if para:
         (img / "paraphrase_detection.svg").write_text(paraphrase_chart(json.load(open(para)), animate=True)[0])

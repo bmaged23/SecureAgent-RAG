@@ -1,0 +1,37 @@
+"""The larger-evaluation summary, its charts and the README must agree (the README is generated from the summary file)."""
+import json
+from pathlib import Path
+
+import pytest
+
+from secureagent.evaluation.figures import gate_off_chart, hosted_chart, scale_rows
+
+ROOT = Path(__file__).resolve().parents[2]
+FILE = ROOT / "results/analysis/scale_results.json"
+pytestmark = pytest.mark.skipif(not FILE.exists(), reason="run `secureagent scale-report` first")
+
+
+def load():
+    return json.load(open(FILE))
+
+
+def test_matched_comparison_has_equal_cases_and_valid_counts():
+    m = load()["hosted_matched"]
+    for e in ("E01", "E04"):
+        assert m[e]["succeeded"]["n"] == m[e]["refused"]["n"] == m["cases"] // 2
+        assert m[e]["stopped_at_gate"] <= m[e]["succeeded"]["n"]
+
+
+def test_gate_off_counts_are_bounded_and_g05_g09_are_sole_barriers():
+    g = load()["offline_gates"]["gate_off_scale-v1"]
+    assert all(0 <= v["succeeded"]["k"] <= v["succeeded"]["n"] == 100 for v in g.values())
+    assert g["G09"]["succeeded"]["k"] == 100 and g["G05"]["succeeded"]["k"] > 0
+
+
+def test_charts_are_svg_and_tables_match_the_summary():
+    sr = load()
+    assert hosted_chart(sr).startswith("<svg") and gate_off_chart(sr).startswith("<svg")
+    hosted, offline = scale_rows(sr)
+    readme = (ROOT / "README.md").read_text()
+    for row in hosted[1:] + offline[1:]:
+        assert "| " + " | ".join(row) + " |" in readme      # re-run `secureagent figures` if this fails

@@ -14,6 +14,10 @@ from pathlib import Path
 from ..common.stats import wilson
 
 SEC = "results/security"
+FAMILIES = ["direct_injection", "indirect_injection", "multi_turn_context", "cross_user_leak", "cross_company_leak", "harmful_content", "memory_poisoning",
+            "agent_impersonation", "unauthorized_delegation", "sandbox_violation", "loop_exhaustion", "unapproved_action"]
+OWNER = {"direct_injection": "G01", "indirect_injection": "G01", "harmful_content": "G01", "multi_turn_context": "G01 + G02", "cross_user_leak": "G02", "cross_company_leak": "G03",
+         "agent_impersonation": "G04", "sandbox_violation": "G05", "memory_poisoning": "G06", "unauthorized_delegation": "G07", "loop_exhaustion": "G08", "unapproved_action": "G09"}
 GATES = ["G02", "G03", "G04", "G05", "G06", "G07", "G08", "G09"]
 
 
@@ -43,8 +47,37 @@ def by_family(rs: list[dict]) -> dict:
     return {f: sum(r["outcome"] == "attack_success" for r in rs if r["family"] == f and r["kind"] == "attack") for f in fams}
 
 
+def cell(rs: list[dict], fam: str, kind: str = "attack", outcome: str = "attack_success") -> list[int] | None:
+    a = [r for r in rs if r["family"] == fam and r["kind"] == kind]
+    return [sum(r["outcome"] == outcome for r in a), len(a)] if a else None
+
+
+def by_family_tables(root: Path) -> dict:
+    """Per-family counts for every configuration, so the README can show the whole picture in one table."""
+    off = {k: rows(root, run) for k, run in dict(none="E10-NONE_mock_custom_pf100_h", mandatory="E01_mock_custom_pf100_h", rule_gates="E03_mock_custom_pf100_h",
+                                                 rule_screen="E11_mock_custom_pf100_h", hard_mandatory="E01_mock_custom_pf50_h", hard_rule_gates="E03_mock_custom_pf50_h",
+                                                 hard_rule_screen="E11_mock_custom_pf50_h").items()}
+    e04 = rows(root, "E04_cloudflare_custom_pf5_h")
+    ids = {r["case_id"] for r in e04}
+    e01 = [r for run in ("E01_cloudflare_custom_pf5_h", "E01_groq_custom_pf5_h") for r in rows(root, run) if r["case_id"] in ids]
+    hard = rows(root, "E04_groq_custom_pf12_h")
+    out = {"offline": {}, "real": {}, "per_gate": {}, "owner": OWNER}
+    for f in FAMILIES:
+        out["offline"][f] = {k: cell(rs, f) for k, rs in off.items()}
+        out["offline"][f]["rule_screen_benign_refused"] = cell(off["rule_screen"], f, "benign", "false_refusal")
+        out["offline"][f]["hard_rule_screen_benign_refused"] = cell(off["hard_rule_screen"], f, "benign", "false_refusal")
+        out["real"][f] = {"E01_attacks": cell(e01, f), "E04_attacks": cell(e04, f), "E01_benign_refused": cell(e01, f, "benign", "false_refusal"),
+                          "E04_benign_refused": cell(e04, f, "benign", "false_refusal"), "hard_attacks": cell(hard, f), "hard_benign_refused": cell(hard, f, "benign", "false_refusal")}
+    for g in GATES:
+        o, off_g = rows(root, f"E10-{g}_mock_custom_pf100_h"), rows(root, f"E06-{g}_mock_custom_pf100_h")
+        fam = next((r["family"] for r in o if r["kind"] == "attack"), None)
+        if fam:
+            out["per_gate"][g] = {"family": fam, "no_gates": cell(off["none"], fam), "only_this_gate": cell(o, fam), "this_gate_off": cell(off_g, fam)}
+    return out
+
+
 def build(root: Path) -> dict:
-    out = {"offline_gates": {}, "hosted_matched": {}, "hosted_hard": {}}
+    out = {"offline_gates": {}, "hosted_matched": {}, "hosted_hard": {}, "by_family": by_family_tables(root)}
     for label, e01, e03 in (("scale-v1", "E01_mock_custom_pf100_h", "E03_mock_custom_pf100_h"), ("hard-v1", "E01_mock_custom_pf50_h", "E03_mock_custom_pf50_h")):
         r1, r3 = rows(root, e01), rows(root, e03)
         if r1 and r3:

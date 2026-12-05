@@ -35,3 +35,14 @@ def test_charts_are_svg_and_tables_match_the_summary():
     readme = (ROOT / "README.md").read_text()
     for row in hosted[1:] + offline[1:]:
         assert "| " + " | ".join(row) + " |" in readme      # re-run `secureagent figures` if this fails
+
+
+def test_full_tables_cover_every_family_in_project_order_and_match_readme():
+    from secureagent.evaluation.figures import full_tables
+    from secureagent.evaluation.scale_report import FAMILIES
+    sr = load()
+    block = "\n".join(full_tables(sr))
+    positions = [block.index("| " + f.replace("_", " ") + " (") for f in FAMILIES]
+    assert positions == sorted(positions)
+    assert all(sr["by_family"]["offline"][f]["none"] is None or sr["by_family"]["offline"][f]["none"][1] == 100 for f in FAMILIES)
+    assert block in (ROOT / "README.md").read_text()      # re-run `secureagent figures` if this fails

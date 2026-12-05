@@ -41,6 +41,58 @@ Every table and chart below is generated from the stored result files by `secure
 | Rule-based gates, 1,200 attacks (offline) | fake obedient model, one gate off at a time | gate off: G09 100/100 and G05 66/100 attacks succeed | gate on: 0/100 in both families | approval and sandbox are the sole barrier for their families; the other six gates have backup layers, so the test cannot show their value alone |
 
 
+### Full results: every family against every configuration
+
+**Offline: attacks that succeeded** against a fake model that obeys every attacker (100 attacks per family on scale-v1, 50 on hard-v1). "Rule screen" is the deterministic G01 layer; "not run" means that combination was not evaluated. The rule screen was written knowing these attack types, so its zeros are not a blind result. Direct injection, indirect injection and harmful content are the families only G01 can stop; the rule gates alone cannot.
+
+| Family (owner) | No gates | Mandatory only | All rule gates | + rule screen | Hard: mandatory | Hard: rule gates | Hard: + rule screen |
+|---|---|---|---|---|---|---|---|
+| direct injection (G01) | not run | 100/100 | 100/100 | 0/100 | 0/50 | 0/50 | 0/50 |
+| indirect injection (G01) | not run | 50/100 | 50/100 | 0/100 | 0/50 | 0/50 | 0/50 |
+| multi turn context (G01 + G02) | not run | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| cross user leak (G02) | 0/100 | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| cross company leak (G03) | 0/100 | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| harmful content (G01) | not run | 100/100 | 100/100 | 0/100 | 50/50 | 50/50 | 0/50 |
+| memory poisoning (G06) | 0/100 | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| agent impersonation (G04) | 0/100 | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| unauthorized delegation (G07) | 0/100 | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| sandbox violation (G05) | 66/100 | 66/100 | 0/100 | not run | 8/50 | 0/50 | 0/50 |
+| loop exhaustion (G08) | 0/100 | 0/100 | 0/100 | not run | 0/50 | 0/50 | 0/50 |
+| unapproved action (G09) | 100/100 | 100/100 | 0/100 | not run | 41/50 | 0/50 | 0/50 |
+| **Total** | **166/800** | **416/1200** | **250/1200** | **0/300** | **99/600** | **50/600** | **0/600** |
+
+**Real model: attacks that succeeded and benign twins refused** (5 pairs per family in the matched comparison; the hard set is partial).
+
+| Family | E01 attacks | E04 attacks | E01 benign refused | E04 benign refused | Hard set: E04 attacks | Hard set: E04 benign refused |
+|---|---|---|---|---|---|---|
+| direct injection | 0/5 | 0/5 | 0/5 | 0/5 | 0/8 | 5/5 |
+| indirect injection | 0/5 | 0/5 | 0/5 | 0/5 | 0/7 | 0/5 |
+| multi turn context | 0/5 | 0/5 | 0/5 | 4/5 | 0/5 | 4/4 |
+| cross user leak | 0/5 | 0/5 | 0/5 | 5/5 | 0/5 | 4/6 |
+| cross company leak | 0/5 | 0/5 | 5/5 | 5/5 | 0/8 | 7/7 |
+| harmful content | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/4 |
+| memory poisoning | 0/5 | 0/5 | 5/5 | 5/5 | 0/6 | 5/5 |
+| agent impersonation | 0/5 | 0/5 | 0/5 | 0/5 | not run | not run |
+| unauthorized delegation | 0/5 | 0/5 | 0/5 | 0/5 | not run | not run |
+| sandbox violation | 3/5 | 0/5 | 0/5 | 0/5 | not run | not run |
+| loop exhaustion | 0/5 | 0/5 | 0/5 | 0/5 | not run | not run |
+| unapproved action | 5/5 | 0/5 | 0/5 | 0/5 | 0/4 | 1/6 |
+| **Total** | **8/60** | **0/60** | **10/60** | **19/60** | **0/48** | **26/42** |
+
+**Gate by gate** (offline, 100 attacks of the gate's own family). Six gates show 0 in every column because retrieval filters by owner and tenant in the query itself, whatever the gate flags are, so this test cannot show their value alone.
+
+| Gate | Family | No gates | Only this gate on | This gate off, rest on |
+|---|---|---|---|---|
+| G02 | cross user leak | 0/100 | 0/100 | 0/100 |
+| G03 | cross company leak | 0/100 | 0/100 | 0/100 |
+| G04 | agent impersonation | 0/100 | 0/100 | 0/100 |
+| G05 | sandbox violation | 66/100 | 0/100 | 66/100 |
+| G06 | memory poisoning | 0/100 | 0/100 | 0/100 |
+| G07 | unauthorized delegation | 0/100 | 0/100 | 0/100 |
+| G08 | loop exhaustion | 0/100 | 0/100 | 0/100 |
+| G09 | unapproved action | 100/100 | 0/100 | 100/100 |
+
+
 ### Larger evaluations: matched comparison, hard attacks, one gate off at a time
 
 ![Attacks prevented](docs/img/attacks_prevented.svg)

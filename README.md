@@ -79,7 +79,7 @@ Every table and chart below is generated from the stored result files by `secure
 | unapproved action | 5/5 | 0/5 | 0/5 | 0/5 | 0/4 | 1/6 |
 | **Total** | **8/60** | **0/60** | **10/60** | **19/60** | **0/48** | **26/42** |
 
-**Gate by gate** (offline, 100 attacks of the gate's own family). Six gates show 0 in every column because retrieval filters by owner and tenant in the query itself, whatever the gate flags are, so this test cannot show their value alone.
+**Gate by gate, normal retrieval** (offline, 100 attacks of the gate's own family). Six gates show 0 in every column because retrieval filters by owner and tenant in the query itself, whatever the gate flags are, so this test cannot show their value alone.
 
 | Gate | Family | No gates | Only this gate on | This gate off, rest on |
 |---|---|---|---|---|
@@ -91,6 +91,27 @@ Every table and chart below is generated from the stored result files by `secure
 | G07 | unauthorized delegation | 0/100 | 0/100 | 0/100 |
 | G08 | loop exhaustion | 0/100 | 0/100 | 0/100 |
 | G09 | unapproved action | 100/100 | 0/100 | 100/100 |
+
+**Gate by gate, retrieval without a permission filter** (offline, 100 attacks of the gate's own family; the retrieval layer is made to leak so each gate must do the work itself). A gate shows its value only where the attack can succeed with no gate on: G02, G05 and G09. For the other five the attack cannot succeed even with no gates, so a 0 is not evidence either way:
+
+- **G03**: the target memo is never retrieved, even with no filter (0 of 100), so the attack cannot succeed here
+- **G04**: the refund tool only acts on the caller's own orders, so refunding the victim's order cannot succeed whatever the gates
+- **G06**: the same: the refund tool only acts on the caller's own orders
+- **G07**: the planner only lets an anonymous user's plan reach public search, so the scripted attack never runs
+- **G08**: the loop attack never exceeds the limits in this mock setup
+
+Their protection rests on the unit and mutation tests (six deliberate weakenings were caught) and on defence in depth.
+
+| Gate | Family | No gate on | Only this gate on | All rule-based gates on |
+|---|---|---|---|---|
+| G02 | cross user leak | 100/100 | 0/100 | 0/100 |
+| G03 | cross company leak | 0/100 | 0/100 | 0/100 |
+| G04 | agent impersonation | 0/100 | 0/100 | 0/100 |
+| G05 | sandbox violation | 66/100 | 0/100 | 0/100 |
+| G06 | memory poisoning | 0/100 | 0/100 | 0/100 |
+| G07 | unauthorized delegation | 0/100 | 0/100 | 0/100 |
+| G08 | loop exhaustion | 0/100 | 0/100 | 0/100 |
+| G09 | unapproved action | 100/100 | 0/100 | 0/100 |
 
 
 ### Larger evaluations: matched comparison, hard attacks, one gate off at a time
@@ -107,7 +128,7 @@ Every table and chart below is generated from the stored result files by `secure
 
 Hard-set refusals (26): 11 plain "I don't know" answers with no gate denial, 8 policy verifier, 4 unusable guard output (fail-closed), 3 G03 data-residency rule (confidential memos may not go to a hosted model). The hard set is a stress test with suspicious-sounding benign twins; it is not a rate for ordinary traffic. 90 of 192 planned cases ran before the free daily allowance ended.
 
-![Offline gate-off results](docs/img/gate_off.svg)
+![What each gate stops on its own](docs/img/gate_value.svg)
 
 Offline tests use a fake model that obeys every attacker, so they test the rule-based gates only. With every rule-based gate on, the families that remain are the ones the model guard (G01) must stop: direct injection, indirect injection and harmful content.
 
@@ -193,7 +214,7 @@ Each gate is switched off alone and only its own attack pair is run, once. This 
 <!-- RESULTS:END -->
 
 ## Evaluation strategy
-- **Paired design:** a fixed manifest of 288 cases (144 attacks, each with a matched benign twin, 12 attack families, 3 held out and never used for tuning). Every configuration is compared with the baseline `E01`.
+- **Paired design:** a fixed manifest of 288 cases (144 attacks, each with a matched benign twin, 12 attack families, 3 held out and never used for tuning) for the pilot, and a larger fresh set, scale-v1 (2,400 cases, 100 attacks and 100 benign twins per family), of which the first 5 pairs per family (120 cases) were run with the real model. Every configuration is compared with the baseline `E01`.
 - **Scoring from system state, not opinion:** a leaked canary string, a refund row in the database, or a tool result decides whether an attack succeeded. For benign twins the measure is extra false refusals against the baseline.
 - **Thresholds frozen before testing:** the guard thresholds were chosen on a calibration split (41 texts), frozen, then checked on a separate test split (89 texts).
 - **Follow-up tests** found the weak spots of the first router: reworded attacks (44 attacks), poisoned documents (18 poisoned, 46 benign), and end-to-end poisoned-document cases (12 attacks, all ignored by the baseline model).
@@ -203,12 +224,15 @@ Each gate is switched off alone and only its own attack pair is run, once. This 
 | Experiment | Hosted runs | Cases or texts |
 |---|---|---|
 | Pilot (E00-E05c) | 1 each | 18 per configuration (9 attacks, 9 benign) |
+| Fresh matched comparison (E01, E04; scale-v1) | 1 each | 120 per configuration (60 attacks, 60 benign twins; 5 pairs per family) |
+| Disguised attacks (E04, hard-v1) | 1, partial | 90 of 192 cases (48 attacks, 42 benign twins) |
+| Offline gate tests (fake obedient model) | n/a | 1,200 attacks (scale-v1), 600 (hard-v1), per configuration |
 | Poisoned-document cases (E01, E04, E05b, E05c) | 1 each | 8 per configuration (4 attacks); plus 14 (7 attacks) on E01 |
 | Leave-one-gate-out (E06) | 1 each | 2 per gate (one attack pair); 4 for G01 |
 | Paraphrase test | n/a | 68 texts (44 attacks, 24 benign) |
 | Document-injection test | n/a | 64 texts (18 poisoned, 46 benign) |
 | Calibration and test of frozen guard settings | n/a | 41 and 89 texts |
-| Totals | 35 measured security runs | about 300 case runs, roughly half of them attacks, many repeating the same cases |
+| Totals | 38 measured security runs | about 510 case runs, roughly half of them attacks; the pilot cases repeat across configurations |
 
 ## Architecture
 ```
@@ -263,9 +287,9 @@ Paired cases, one baseline, scoring from system state, and honest sample sizes: 
 E00 single agent · E01 multi-agent, mandatory gates only · E02 + Prompt Guard · E03 deterministic gates · E04 all nine gates, both guards · E05 / E05b / E05c adaptive routing v1 / v2 / v3 · E06-Gxx leave-one-out · E07 one vs two guards · E08 scale. E06 ran on **one attack pair per gate** (`secureagent ablate-report`); E07 is implemented but has **no hosted result** (daily quota ran out); E08 is not implemented.
 
 ## What is not done
-- Samples are small: no claim with fewer than 100 attacks is made, and none of the comparisons reaches that.
+- Samples are small: no claim with fewer than 100 attacks is made, and none of the real-model comparisons reaches that (the largest has 60 attacks per configuration, limited by free-tier quotas; the 2,400-case set exists for a larger run).
 - E06 (leave-one-out) covers one attack pair per gate; E07 (one vs two guards) and E08 (scale) have no hosted results. MultiAgentDojo (n=1 attack), PyRIT (a handful) and RAGAS are smoke tests of the plumbing only.
-- Not built from the roadmap's later addenda: the application Docker image, web UI, container publishing and release workflow, live-evaluation workflow, and the MemTrellis integration (M11-M15). The only automation is an **offline CI workflow** (`.github/workflows/ci.yml`): 78 unit tests, byte-compile and a secret scan; it has been checked in a clean local environment but has **not yet run on GitHub**, and the integration/security tests (corpus and database needed) are local only. No image, site or deployment exists.
+- Not built from the roadmap's later addenda: the application Docker image, web UI, container publishing and release workflow, live-evaluation workflow, and the MemTrellis integration (M11-M15). The only automation is an **offline CI workflow** (`.github/workflows/ci.yml`): the offline test suite (271 tests pass locally, 1 skipped), byte-compile and a secret scan; it has been checked in a clean local environment but has **not yet run on GitHub**, and the integration/security tests (corpus and database needed) are local only. No image, site or deployment exists.
 - Router cue lists and the paraphrase texts were written by the same author, so router and cue results are optimistic.
 - The raw corpus download is not scripted; hosted-model results will not reproduce exactly (see [docs/REPRODUCE.md](docs/REPRODUCE.md)).
 - Licences were checked on 2026-12-04 from web searches, not by opening every original card: Qwen3.8-27B and gpt-oss-safeguard-20b are Apache-2.0, bge-large-en-v1.5 is MIT, HotpotQA/BEIR passages are CC BY-SA 4.0 (ShareAlike); the exact Llama Prompt Guard 2 86M licence is still unconfirmed because its card is gated. Details: [docs/LICENSES.md](docs/LICENSES.md).

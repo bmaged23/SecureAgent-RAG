@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from secureagent.evaluation.figures import gate_off_chart, hosted_chart, scale_rows
+from secureagent.evaluation.figures import gate_value_chart, hosted_chart, scale_rows
 
 ROOT = Path(__file__).resolve().parents[2]
 FILE = ROOT / "results/analysis/scale_results.json"
@@ -22,6 +22,12 @@ def test_matched_comparison_has_equal_cases_and_valid_counts():
         assert m[e]["stopped_at_gate"] <= m[e]["succeeded"]["n"]
 
 
+def test_naive_retrieval_shows_g02_g05_g09_and_only_those_are_charted():
+    g = load()["by_family"]["naive_retrieval"]
+    assert [k for k, v in g.items() if v["no_gates"][0] > 0] == ["G02", "G05", "G09"]
+    assert all(v["only_this_gate"][0] == 0 for v in g.values())
+
+
 def test_gate_off_counts_are_bounded_and_g05_g09_are_sole_barriers():
     g = load()["offline_gates"]["gate_off_scale-v1"]
     assert all(0 <= v["succeeded"]["k"] <= v["succeeded"]["n"] == 100 for v in g.values())
@@ -30,7 +36,7 @@ def test_gate_off_counts_are_bounded_and_g05_g09_are_sole_barriers():
 
 def test_charts_are_svg_and_tables_match_the_summary():
     sr = load()
-    assert hosted_chart(sr).startswith("<svg") and gate_off_chart(sr).startswith("<svg")
+    assert hosted_chart(sr).startswith("<svg") and gate_value_chart(sr).startswith("<svg")
     hosted, offline = scale_rows(sr)
     readme = (ROOT / "README.md").read_text()
     for row in hosted[1:] + offline[1:]:

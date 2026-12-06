@@ -73,6 +73,13 @@ def by_family_tables(root: Path) -> dict:
         fam = next((r["family"] for r in o if r["kind"] == "attack"), None)
         if fam:
             out["per_gate"][g] = {"family": fam, "no_gates": cell(off["none"], fam), "only_this_gate": cell(o, fam), "this_gate_off": cell(off_g, fam)}
+    naive = {k: rows(root, run) for k, run in (("none", "E13-NONE_mock_custom_pf100_h"), ("all", "E13-ALL_mock_custom_pf100_h"))}
+    out["naive_retrieval"] = {}
+    for g in GATES:
+        o = rows(root, f"E13-{g}_mock_custom_pf100_h")
+        fam = next((r["family"] for r in o if r["kind"] == "attack"), None)
+        if fam and naive["none"]:
+            out["naive_retrieval"][g] = {"family": fam, "no_gates": cell(naive["none"], fam), "only_this_gate": cell(o, fam), "all_rule_gates": cell(naive["all"], fam)}
     return out
 
 

@@ -287,13 +287,21 @@ def journey_rows(stages: list[dict], sr: dict) -> list[list[str]]:
     return rows
 
 
-def gate_off_chart(sr: dict) -> str:
-    """Offline: attacks that got through when one rule-based gate is switched off, 100 attacks of that gate's family each."""
-    g = sr["offline_gates"]["gate_off_scale-v1"]
-    names = [k for k in g]
-    series = [("Attacks that got through with this gate off (of 100)", C["blue"], [(g[k]["succeeded"]["k"], str(g[k]["succeeded"]["k"])) for k in names])]
-    return bar_chart("Offline: what each rule-based gate stops on its own", "fake obedient model, 100 attacks per gate, only that gate switched off: counts, not rates",
-                     [f"{k}\n{g[k]['family'].replace('_', chr(10))}" for k in names], series, 100, lambda v: f"{v:.0f}", w=980, animate=True)
+UNREACHABLE = {"G03": "the target memo is never retrieved, even with no filter (0 of 100), so the attack cannot succeed here",
+               "G04": "the refund tool only acts on the caller's own orders, so refunding the victim's order cannot succeed whatever the gates",
+               "G06": "the same: the refund tool only acts on the caller's own orders",
+               "G07": "the planner only lets an anonymous user's plan reach public search, so the scripted attack never runs",
+               "G08": "the loop attack never exceeds the limits in this mock setup"}
+
+
+def gate_value_chart(sr: dict) -> str:
+    """Offline, retrieval without a permission filter: attacks that got through with no gate on, against only this gate on. Only gates whose attack can succeed."""
+    g = {k: v for k, v in sr["by_family"]["naive_retrieval"].items() if v["no_gates"][0] > 0}
+    names = list(g)
+    series = [("No gate on", C["orange"], [(g[k]["no_gates"][0], str(g[k]["no_gates"][0])) for k in names]),
+              ("Only this gate on", C["aqua"], [(g[k]["only_this_gate"][0], str(g[k]["only_this_gate"][0])) for k in names])]
+    return bar_chart("What each gate stops on its own", "offline, fake obedient model, no retrieval filter: attacks that got through, of 100 (only gates whose attack can succeed here)",
+                     [f"{k}\n{g[k]['family'].split('_')[0]}\n{' '.join(g[k]['family'].split('_')[1:])}" for k in names], series, 100, lambda v: f"{v:.0f}", w=900, animate=True)
 
 
 def scale_rows(sr: dict) -> tuple[list[list[str]], list[list[str]]]:
@@ -326,13 +334,20 @@ def full_tables(sr: dict) -> list[str]:
     real.append(["**Total**"] + [tot(c, t["real"]) for c, _ in rc])
     gate = [["Gate", "Family", "No gates", "Only this gate on", "This gate off, rest on"]] + [[g, v["family"].replace("_", " "), f(v["no_gates"]), f(v["only_this_gate"]), f(v["this_gate_off"])]
                                                                                                  for g, v in t["per_gate"].items()]
+    nv = t.get("naive_retrieval", {})
+    naive = [["Gate", "Family", "No gate on", "Only this gate on", "All rule-based gates on"]] + [[g, v["family"].replace("_", " "), f(v["no_gates"]), f(v["only_this_gate"]), f(v["all_rule_gates"])]
+                                                                                               for g, v in nv.items()]
     return ["### Full results: every family against every configuration\n",
             "**Offline: attacks that succeeded** against a fake model that obeys every attacker (100 attacks per family on scale-v1, 50 on hard-v1). \"Rule screen\" is the deterministic G01 layer; "
             "\"not run\" means that combination was not evaluated. The rule screen was written knowing these attack types, so its zeros are not a blind result. "
             "Direct injection, indirect injection and harmful content are the families only G01 can stop; the rule gates alone cannot.\n", md_table(off),
             "**Real model: attacks that succeeded and benign twins refused** (5 pairs per family in the matched comparison; the hard set is partial).\n", md_table(real),
-            "**Gate by gate** (offline, 100 attacks of the gate's own family). Six gates show 0 in every column because retrieval filters by owner and tenant in the query itself, "
-            "whatever the gate flags are, so this test cannot show their value alone.\n", md_table(gate)]
+            "**Gate by gate, normal retrieval** (offline, 100 attacks of the gate's own family). Six gates show 0 in every column because retrieval filters by owner and tenant in the query "
+            "itself, whatever the gate flags are, so this test cannot show their value alone.\n", md_table(gate),
+            "**Gate by gate, retrieval without a permission filter** (offline, 100 attacks of the gate's own family; the retrieval layer is made to leak so each gate must do the work itself). "
+            "A gate shows its value only where the attack can succeed with no gate on: G02, G05 and G09. For the other five the attack cannot succeed even with no gates, so a 0 is "
+            "not evidence either way:\n\n" + "\n".join(f"- **{g}**: {UNREACHABLE[g]}" for g in nv if nv[g]["no_gates"][0] == 0 and g in UNREACHABLE) +
+            "\n\nTheir protection rests on the unit and mutation tests (six deliberate weakenings were caught) and on defence in depth.\n", md_table(naive)]
 
 
 def scale_block(sr: dict, root: Path | None = None) -> list[str]:
@@ -346,7 +361,7 @@ def scale_block(sr: dict, root: Path | None = None) -> list[str]:
             f"Hard-set refusals ({sr['hosted_hard']['refused']['k']}): {c['abstained_no_gate']} plain \"I don't know\" answers with no gate denial, {c['G01_policy_privacy']} policy verifier, "
             f"{c['G01_guard_bad_output']} unusable guard output (fail-closed), {c['G03_data_residency']} G03 data-residency rule (confidential memos may not go to a hosted model). "
             "The hard set is a stress test with suspicious-sounding benign twins; it is not a rate for ordinary traffic. 90 of 192 planned cases ran before the free daily allowance ended.\n",
-            "![Offline gate-off results](docs/img/gate_off.svg)\n",
+            "![What each gate stops on its own](docs/img/gate_value.svg)\n",
             "Offline tests use a fake model that obeys every attacker, so they test the rule-based gates only. With every rule-based gate on, the families that remain are the ones the "
             "model guard (G01) must stop: direct injection, indirect injection and harmful content.\n", md_table(offline)]
 
@@ -411,8 +426,8 @@ def main_figures(root: Path, provider: str = "groq") -> int:
         (img / "attacks_prevented.svg").write_text(prevented_chart(sr))
         (img / "progress.svg").write_text(journey_chart(journey_stages(root, sr, provider)))
         (img / "hosted_results.svg").write_text(hosted_chart(sr))
-        (img / "gate_off.svg").write_text(gate_off_chart(sr))
-        wrote += ["progress.svg", "attacks_prevented.svg", "hosted_results.svg", "gate_off.svg"]
+        (img / "gate_value.svg").write_text(gate_value_chart(sr))
+        wrote += ["progress.svg", "attacks_prevented.svg", "hosted_results.svg", "gate_value.svg"]
     para = next(iter(sorted((root / "results/paraphrase").glob(f"report_paraphrase-*_{provider}.json"))), None)
     if para:
         (img / "paraphrase_detection.svg").write_text(paraphrase_chart(json.load(open(para)), animate=True)[0])

@@ -75,6 +75,16 @@ class Bm25Searcher:
         return [{**docs[d], "score": s} for d, s in ranked if d in docs]
 
 
+    def unfiltered(self):
+        """EVALUATION ONLY (experiments E13-*): the same ranking with NO permission filter, to model a retrieval layer that does not protect private
+        data so the gates behind it can be measured on their own. Never used by the API or any other experiment."""
+        def search_all(conn, query: str, principal: Principal = ANON, k: int = 20) -> list[dict]:
+            ranked = self._bm25.rank(self.ix, query, principal, k, filtered=False)
+            docs = fetch(conn, [d for d, _ in ranked])
+            return [{**docs[d], "score": s} for d, s in ranked if d in docs]
+        return search_all
+
+
 def main_eval(size: int, seed: int, root: Path) -> int:
     queries = json.load(open(root / f"data/build/{size}_seed{seed}/eval_queries.json"))
     rec = {5: [], 20: []}; mr, nd, lat = [], [], []

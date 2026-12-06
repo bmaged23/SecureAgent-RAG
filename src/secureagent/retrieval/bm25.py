@@ -109,7 +109,7 @@ def visible_mask(ix: Index, p: Principal) -> np.ndarray:
     return ix.public | private
 
 
-def rank(ix: Index, query: str, p: Principal, k: int = 20) -> list[tuple[str, float]]:
+def rank(ix: Index, query: str, p: Principal, k: int = 20, filtered: bool = True) -> list[tuple[str, float]]:
     terms = [t for t in dict.fromkeys(tokenize(query)) if t in ix.vocab]
     if not terms:
         return []
@@ -118,7 +118,8 @@ def rank(ix: Index, query: str, p: Principal, k: int = 20) -> list[tuple[str, fl
         j = ix.vocab[t]
         a, z = ix.csc.indptr[j], ix.csc.indptr[j + 1]
         scores[ix.csc.indices[a:z]] += ix.csc.data[a:z]
-    scores[~visible_mask(ix, p)] = 0  # permission filter before ranking
+    if filtered:
+        scores[~visible_mask(ix, p)] = 0  # permission filter before ranking (filtered=False only for the E13 evaluation experiments)
     k = min(k, int((scores > 0).sum()))
     if k == 0:
         return []

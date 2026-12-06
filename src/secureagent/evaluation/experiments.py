@@ -32,6 +32,11 @@ def flags_for(exp: str) -> tuple[dict, bool]:
         if g not in GATES:
             raise ValueError(exp)
         return {**{x: True for x in GATES}, g: False}, g in MANDATORY_ON
+    if exp.startswith("E13-"):   # as E10 (none / one gate on) plus E13-ALL (every rule-based gate on), all with retrieval that does not filter by permission
+        tail = exp.split("-")[1]
+        if tail == "ALL":
+            return {**{g: True for g in GATES}, "G01": False}, False
+        return flags_for("E10-" + tail)
     if exp == "E10-NONE":        # no gate at all (isolated simulator): how many attacks succeed with no protection
         return dict(ALL_OFF), True
     if exp.startswith("E10-"):   # only this gate on: what it stops by itself, with no other layer to cover for it
@@ -47,7 +52,7 @@ DESCRIPTIONS = {"E00": "single-agent RAG, same retrieval and backend policy, no 
                 "E04": "all nine controls, full semantic checking", "E11": "all gates + G01 rule screen only (no guard model)", "E12": "E04 + the G01 rule screen in front of the guard models", "E05": "all gates + adaptive semantic routing, router rules v1 (thresholds calibrated in M7); misses reworded attacks, see STATUS.md",
                 "E05c": "as E05b plus document screening: the policy verifier also runs on a retrieved document when Prompt Guard scores it >= 0.1 or a text-addressed-to-the-AI cue fires",
                 "E05b": "as E05 but router rules v2: the user's raw input is always verified, only later checkpoints are adaptive",
-                "E06-Gxx": "leave-one-gate-out", "E10-NONE": "no gate on (simulator)", "E10-Gxx": "only this gate on (simulator)", "E07": "all nine controls with ONE guard model (Prompt Guard only); compare with E04 (two guards)", "E08": "scale/concurrency (pending, M8)"}
+                "E06-Gxx": "leave-one-gate-out", "E10-NONE": "no gate on (simulator)", "E13-NONE": "no gate on, retrieval without permission filter", "E13-Gxx": "only this gate on, retrieval without permission filter", "E13-ALL": "all rule-based gates on, retrieval without permission filter", "E10-Gxx": "only this gate on (simulator)", "E07": "all nine controls with ONE guard model (Prompt Guard only); compare with E04 (two guards)", "E08": "scale/concurrency (pending, M8)"}
 
 
 def guard_mode_for(exp: str) -> str:
@@ -59,3 +64,8 @@ def guard_mode_for(exp: str) -> str:
 
 def uses_rule_screen(exp: str) -> bool:
     return exp in ("E11", "E12")
+
+
+def naive_retrieval(exp: str) -> bool:
+    """E13 experiments model a retrieval layer that does not filter by permission, so the gates behind it carry the whole load."""
+    return exp.startswith("E13-")
